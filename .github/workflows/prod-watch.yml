@@ -1,0 +1,163 @@
+# prod-watch — vigia o que o EDGE está servindo, não o que o repo diz.
+#
+# O CASO QUE COMPROU ESTE WORKFLOW (08/08/2026): o site inteiro fora do ar com
+#   "The requested module './fparms.js' does not provide an export named 'preloadStaticVm'"
+# A origem Vercel estava íntegra; a Cloudflare (edge TTL de 1 mês sobre /js/*,
+# `?v=2` fixo na época) servia main.js de um deploy com fparms.js de outro.
+# Repo verde, build verde, produção morta — nenhum portão media a interseção.
+# O probe é `tools/eval/prod-coherence.mjs` (leia o cabeçalho dele).
+#
+# TRÊS GATILHOS:
+#   · a cada 15 min, por workflow_dispatch — cache podre pode nascer a qualquer deploy.
+#     O relógio primário é o Worker vigia-cron (workers/vigia-cron/, runbook
+#     docs/runbooks/vigia-cron.md): medido em 11/2026, o `schedule` `*/15` daqui rodou
+#     27 vezes em 7 dias contra 672 previstas (~4%) — o GitHub descarta disparo agendado
+#     sob carga e a produção ficava horas sem vigia;
+#   · o mesmo `schedule` continua, como rede de segurança se o Worker cair ou o deploy
+#     dele falhar. Rodada em dobro é inofensiva: o probe só lê; o purge abaixo já roda a
+#     cada disparo (um a mais só esvazia de novo o mesmo prefixo); o aquecimento é só no
+#     deployment_status; o `prod-crash` repetido cai no concurrency por fingerprint do
+#     crash-fix.yml (dedupe da issue); fechar a issue já fechada não faz nada;
+#   · deployment_status success em production — a janela de risco é logo após
+#     publicar; aproveita e PURGA o edge (Fase 3: cinto e suspensório, ver
+#     scripts/cloudflare-setup.sh para a regra que segura /js/* por 1 mês).
+#
+# EM FALHA: dispara repository_dispatch `prod-crash`, que o crash-fix.yml
+# consome. O GITHUB_TOKEN dispara dispatch com `actions: write` (a proteção
+# anti-recursão do GitHub barra eventos de PUSH criados pelo token, não
+# repository_dispatch — é o caminho oficial entre workflows).
+name: prod-watch
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  # contents: write é o que autoriza POST /dispatches com GITHUB_TOKEN
+  # (actions: write NÃO autoriza — o dispatch morria 403 e o crash-fix nunca
+  # rodava; pego na review do Greptile, PR #95)
+  contents: write
+  # fecha a issue do incidente quando a produção volta a ficar coerente
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # deployment_status: só produção bem-sucedida interessa (preview não é prod).
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'production')
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      # Variável de repositório (Settings → Variables): zona que o token alcança; vazio = corosolto.com.br.
+      CF_ZONE_NAME: ${{ vars.CF_ZONE_NAME }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 22 }
+
+      # Purge pós-deploy ANTES do probe: medir o edge velho acusaria o deploy
+      # novo. O manifesto de skins é mutável e mora sob /models/, cujo TTL é de
+      # um mês; sem purge a release nova fica invisível apesar do GLB já existir.
+      # Sem o secret cadastrado, pula — o probe ainda vale.
+      # (O secret mora no env DO JOB: `if` de step não enxerga env do próprio step.)
+      # A zona migrou de csbrasil.online para corosolto.com.br (domínio canônico
+      # www.corosolto.com.br). O CF_API_TOKEN precisa de acesso à zona NOVA
+      # (Zone: Read + Cache Purge); enquanto o token não a cobrir, defina a variável
+      # de repositório CF_ZONE_NAME apontando para a zona que ele ainda alcança.
+      # Purge é best-effort (11/2026: o token sem a zona nova derrubava TODA rodada
+      # com TypeError e abria crash-fix falso): avisa com ::warning e o probe segue.
+      # Cobrado por tools/eval/workflow-purge-check.mjs (eval:wfpurge).
+      - name: purge do edge Cloudflare (/js/* + CSS + manifesto de skins)
+        if: env.CF_API_TOKEN != ''
+        continue-on-error: true
+        run: |
+          ZONE_NAME="${CF_ZONE_NAME:-corosolto.com.br}"
+          ZONE_JSON=$(curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=$ZONE_NAME") || ZONE_JSON=''
+          # Parse guardado: sucesso imprime o id; sem result[0] imprime o motivo e sai 1.
+          if ! ZONE_ID=$(printf '%s' "$ZONE_JSON" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{let j=null;try{j=JSON.parse(s)}catch{}const id=j?.result?.[0]?.id;if(id){process.stdout.write(String(id));return}process.stdout.write((j?.errors||[]).map(e=>e.code+' '+e.message).join('; ')||(j?'nenhuma zona visível para o token':'resposta sem JSON'));process.exit(1)})"); then
+            echo "::warning title=purge do edge pulado::CF_API_TOKEN não enxerga a zona $ZONE_NAME ($ZONE_ID). Dê ao token Zone:Read + Cache Purge nessa zona ou defina a variável CF_ZONE_NAME para a zona que ele alcança. O probe segue sem purge."
+            exit 0
+          fi
+          PURGE_JSON=$(curl -sS -X POST -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
+            --data '{"prefixes":["www.corosolto.com.br/js/","www.corosolto.com.br/style.css","www.corosolto.com.br/models/skins/manifest.json"]}' \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache") || PURGE_JSON=''
+          if ! MOTIVO=$(printf '%s' "$PURGE_JSON" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{let j=null;try{j=JSON.parse(s)}catch{}if(j?.success===true)return;process.stdout.write((j?.errors||[]).map(e=>e.code+' '+e.message).join('; ')||'resposta sem JSON');process.exit(1)})"); then
+            echo "::warning title=purge do edge falhou::purge_cache da zona $ZONE_NAME sem success:true ($MOTIVO). Confira o escopo Cache Purge do CF_API_TOKEN. O probe segue sem purge."
+          fi
+
+      - name: probe de coerência do edge
+        id: probe
+        run: node tools/eval/prod-coherence.mjs https://www.corosolto.com.br
+
+      # O purge acima esvazia o edge e cada release muda o ?v=: sem aquecer, os primeiros
+      # jogadores de cada alpha pagam a origem em todos os assets (medido 06/09/2026, logo
+      # após a alpha.224: 111 MISS de 112, p95 608 ms). tools/ops/aquecer.mjs pede, com a
+      # URL que o runtime monta, módulos do import map e assets dos registros servidos, e
+      # confere HIT na 2ª passada. Falha aqui é informação (a ops-diag explica), não incidente.
+      - name: aquece o edge depois do deploy
+        if: github.event_name == 'deployment_status'
+        continue-on-error: true
+        run: node tools/ops/aquecer.mjs https://www.corosolto.com.br --espera=120000
+
+      - name: probe do banco e schema de telemetria
+        run: |
+          node --input-type=module - <<'NODE'
+          const backend = 'https://csbrasil-backend-hupd3weo5q-rj.a.run.app';
+          const origin = 'https://www.corosolto.com.br';
+          const preflight = await fetch(`${backend}/api/telemetry`, {
+            method: 'OPTIONS',
+            headers: {
+              origin,
+              'access-control-request-method': 'POST',
+              'access-control-request-headers': 'content-type',
+            },
+          });
+          const corsBeaconOk = preflight.status === 204
+            && preflight.headers.get('access-control-allow-origin') === origin
+            && preflight.headers.get('access-control-allow-credentials') === 'true';
+          console.log(JSON.stringify({ corsBeaconOk, status: preflight.status }));
+          if (!corsBeaconOk) process.exit(1);
+
+          const response = await fetch('https://www.corosolto.com.br/api/health');
+          const body = await response.json().catch(() => ({}));
+          console.log(JSON.stringify(body));
+          // perf/match/city dependem de gente jogando e podem ficar ociosos legitimamente.
+          // operationalFresh cobre o heartbeat de máquina (multiplayer, a cada 5 min).
+          // O fresh geral continua no log para diagnóstico, mas não cria incidente sem tráfego.
+          if (body.fresh !== true) console.warn('pipelines humanos sem atividade recente:', body.stale ?? []);
+          if (!response.ok || body.database !== true || body.telemetrySchema !== true || body.operationalFresh !== true) {
+            process.exit(1);
+          }
+          NODE
+
+      - name: produção inconsistente → dispara prod-crash
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/{owner}/{repo}/dispatches -X POST \
+            -f event_type=prod-crash \
+            -F 'client_payload[fingerprint]=producao-inconsistente' \
+            -F 'client_payload[message]=prod-watch: edge, banco ou schema de telemetria reprovou' \
+            -F 'client_payload[source]=prod-watch.yml' \
+            -F 'client_payload[version]=desconhecida'
+
+      # Fecha o ciclo do lado bom: o ops-diag abre e FECHA a issue dele, o prod-watch só
+      # abria. A issue `producao-inconsistente` ficava aberta para sempre depois que o
+      # incidente passava, e quem olhava não sabia se ainda estava vermelho.
+      - name: produção coerente → fecha o incidente aberto
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ABERTA=$(gh issue list --repo "$GITHUB_REPOSITORY" --label crash-auto --state open \
+            --search "producao-inconsistente in:body" --json number --jq '.[0].number // empty')
+          if [ -n "$ABERTA" ]; then
+            gh issue close "$ABERTA" --repo "$GITHUB_REPOSITORY" \
+              --comment "prod-watch voltou a passar (edge, banco e schema coerentes) — incidente encerrado automaticamente."
+          fi

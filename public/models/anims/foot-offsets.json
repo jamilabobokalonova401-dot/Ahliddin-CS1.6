@@ -1,0 +1,272 @@
+{
+ "gerado": "2026-11-15T20:08:18.542Z",
+ "fonte": "tools/eval/char_probe.json (C3.faixaPorPose[0], o pé mais baixo do ciclo; bind = C3.porPose) — via tools/gen-foot-offsets.mjs",
+ "nota": "offset em METROS somado ao Y do modelo enquanto o clipe está ativo. offset = -(pé mais baixo do ciclo).",
+ "tolerancia": 0.01,
+ "teto": 0.08,
+ "offsets": {
+  "esquerdomacho": {
+   "crouchwalk": 0.0182
+  },
+  "sindicato": {
+   "run": 0.0188,
+   "shoot": -0.0116
+  },
+  "mst": {
+   "idle": -0.0235
+  },
+  "doutora": {
+   "idle": -0.0101,
+   "run": 0.0133,
+   "crouch": -0.0174
+  },
+  "mistico": {
+   "run": 0.0155
+  },
+  "caminhoneiro": {
+   "walk": 0.0143,
+   "run": 0.0372,
+   "shoot": 0.0115,
+   "crouch": 0.0105,
+   "crouchwalk": 0.0216
+  },
+  "sertanejo": {
+   "walk": 0.0624,
+   "run": 0.0567,
+   "crouch": 0.0416,
+   "crouchwalk": 0.0648
+  },
+  "coach": {
+   "run": 0.0129
+  },
+  "gotinha": {
+   "run": 0.0171,
+   "crouch": 0.0516,
+   "crouchwalk": 0.0637
+  },
+  "farialimer": {
+   "run": 0.01
+  },
+  "bombado": {
+   "run": 0.0151,
+   "crouch": 0.0493
+  },
+  "hipster": {
+   "run": 0.0118
+  },
+  "dollynho": {
+   "run": 0.0149
+  },
+  "et": {
+   "idle": -0.0124
+  },
+  "ancap": {
+   "idle": 0.0538,
+   "crouch": 0.1403
+  },
+  "canarinho": {
+   "run": 0.0138,
+   "crouchwalk": 0.021
+  },
+  "proerd": {
+   "run": 0.0641,
+   "crouchwalk": 0.0134
+  },
+  "bonzo": {
+   "run": 0.0135
+  },
+  "palhacomal": {
+   "walk": 0.0124,
+   "run": 0.0117,
+   "crouch": -0.0228,
+   "crouchwalk": 0.0123
+  },
+  "jozo": {
+   "walk": 0.0574,
+   "run": 0.0402,
+   "crouch": 0.0264,
+   "crouchwalk": 0.0454
+  },
+  "adjim": {
+   "walk": 0.0467,
+   "run": 0.0463,
+   "crouchwalk": 0.0317
+  },
+  "esbirro": {
+   "crouch": 0.1386
+  },
+  "titica": {
+   "run": 0.0122
+  },
+  "padati": {
+   "run": 0.0282
+  },
+  "padata": {
+   "idle": -0.0104,
+   "run": 0.0154
+  },
+  "cadequinha": {
+   "run": 0.0198
+  },
+  "emo": {
+   "run": 0.0105,
+   "crouch": 0.0351
+  },
+  "blackmetal": {
+   "run": 0.017,
+   "crouchwalk": 0.0108
+  },
+  "metaleiro": {
+   "run": 0.0107
+  },
+  "skatista": {
+   "run": 0.0137,
+   "crouch": 0.0242
+  },
+  "clubber": {
+   "run": 0.0119
+  },
+  "rapper": {
+   "run": 0.0264
+  },
+  "reggae": {
+   "run": 0.015,
+   "crouch": 0.0282
+  },
+  "pagodeiro": {
+   "run": 0.014,
+   "crouch": 0.0112
+  },
+  "mandrake": {
+   "idle": -0.0167,
+   "run": 0.0107
+  },
+  "raul": {
+   "walk": 0.0653,
+   "run": 0.0135
+  },
+  "oakley": {
+   "run": 0.014,
+   "crouchwalk": 0.0446
+  },
+  "criarj": {
+   "run": 0.0135
+  },
+  "chave": {
+   "run": 0.0123
+  },
+  "funkraiz": {
+   "run": 0.0125
+  },
+  "fluxo": {
+   "walk": 0.0383,
+   "run": 0.0264,
+   "crouchwalk": 0.0383
+  },
+  "ostentacao": {
+   "run": 0.0102,
+   "crouch": 0.0211
+  },
+  "mariabonita": {
+   "run": 0.0114
+  },
+  "lampiao": {
+   "run": 0.0132
+  },
+  "bandeirante": {
+   "run": 0.013
+  },
+  "zumbi": {
+   "run": 0.01
+  },
+  "curupira": {
+   "run": 0.0105
+  },
+  "saci": {
+   "run": 0.0113
+  },
+  "barbudo": {
+   "idle": -0.0279,
+   "walk": 0.0168,
+   "run": 0.0186,
+   "shoot": 0.017,
+   "crouchwalk": 0.019
+  },
+  "capitao": {
+   "idle": -0.0173,
+   "walk": 0.0162,
+   "run": 0.0185,
+   "crouch": -0.0267
+  },
+  "dama": {
+   "run": 0.0115,
+   "crouchwalk": 0.0172
+  },
+  "professor": {
+   "idle": -0.0203
+  },
+  "senador": {
+   "idle": -0.0183,
+   "run": 0.0102,
+   "crouch": -0.0289
+  },
+  "ministro": {
+   "idle": -0.0123,
+   "walk": 0.0182,
+   "run": 0.0282,
+   "shoot": 0.0245,
+   "crouchwalk": 0.017
+  },
+  "deputado": {
+   "idle": -0.0167
+  },
+  "juiz": {
+   "idle": -0.0239,
+   "run": 0.0116
+  },
+  "marina-silva": {
+   "walk": 0.0344,
+   "run": 0.0224,
+   "crouchwalk": 0.0111
+  }
+ },
+ "suspeitos": [
+  {
+   "id": "esbirro",
+   "pose": "crouchwalk",
+   "desvio": -0.1976,
+   "amplitude": 0.2183
+  },
+  {
+   "id": "esbirro",
+   "pose": "walk",
+   "desvio": -0.1911,
+   "amplitude": 0.1852
+  },
+  {
+   "id": "ancap",
+   "pose": "crouchwalk",
+   "desvio": -0.151,
+   "amplitude": 0.072
+  },
+  {
+   "id": "esbirro",
+   "pose": "run",
+   "desvio": -0.1369,
+   "amplitude": 0.108
+  },
+  {
+   "id": "ancap",
+   "pose": "walk",
+   "desvio": -0.1301,
+   "amplitude": 0.0879
+  },
+  {
+   "id": "ancap",
+   "pose": "run",
+   "desvio": -0.1107,
+   "amplitude": 0.09
+  }
+ ],
+ "excecoes": []
+}

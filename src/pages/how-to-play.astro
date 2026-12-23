@@ -1,0 +1,195 @@
+---
+// /how-to-play - GÊMEA EM INGLÊS do /como-jogar (pedido do dono, 06/08: usuário em EN
+// cai na versão EN). Mesmo dataset (src/data/jogo.ts); passos/FAQ/controles traduzidos
+// AQUI por overlay - o PT continua a fonte, e os números de round/respawn/times vêm
+// dos mesmos textos conferidos contra public/js/game.js. Redirecionamento por idioma:
+// cada página manda pro par quando o idioma resolvido não bate (regras do i18n.js).
+import Layout from '../layouts/Layout.astro';
+import { CONTROLES, MAPAS } from '../data/jogo';
+import { BRAND_FULL, GAME_ID, HOST, abs, RANKING_DESCRIPTION_EN } from '../lib/site';
+
+const nCtf = MAPAS.filter(m => m.ctf).length;
+const nRounds = MAPAS.length - nCtf;
+const CTF_NOMES = MAPAS.filter(m => m.ctf).map(m => m.nome);
+const porExtenso = (n: number) => String(n);
+
+// Nomes de mapa são marca própria (aparecem assim no menu do jogo): ficam em PT.
+const PASSOS = [
+  { nome: 'Open the game in a browser',
+    texto: `Go to ${HOST} in Chrome, Edge, Firefox or Safari. On a phone, play in landscape with the on-screen touch controls. Performance depends on your device and browser.` },
+  { nome: 'Pick a nick - or enter anonymously',
+    texto: 'The nick is optional. If you enter 2 to 32 characters, it stays in this browser and appears on the scoreboard and in kill announcements. Leave it empty and PLAY starts as a guest; an account remains optional.' },
+  { nome: 'Pick a team and a character',
+    texto: 'Every match has only two teams: Team E and Team B. Then choose a character available for the selected team; catalogue categories never become extra teams.' },
+  { nome: 'Pick the map and the mode',
+    texto: `${porExtenso(MAPAS.length)} arenas: ${MAPAS.map(m => m.nome).join(', ')}. ${porExtenso(nRounds)} open in rounds and ${porExtenso(nCtf)} in Capture the Flag, but you can switch any map’s mode before starting. Team size is yours too: from 1v1 up to 8v8, with 4v4 as the default.` },
+  { nome: 'Aim, crouch, shoot',
+    texto: 'WASD moves, the mouse aims, left click shoots and right click opens the scope. Crouching with Ctrl (or C) makes your aim much steadier - it’s the difference between hitting and missing with a no-scope AWP.' },
+  { nome: 'Win the round',
+    texto: 'Rounds last 1 minute and 39 seconds; the team with more kills when the clock hits zero takes the round. In the default deathmatch setup, three rounds win the match and the fifth round is the cap; the menu offers best of 1, 3, 5 or 7; the team with more rounds wins.' },
+];
+
+const MP_STEPS = [
+  ['Open MULTIPLAYER', 'Choose MULTIPLAYER on the home screen. The game checks the servers and highlights the region with the lowest ping.'],
+  ['Join a match', 'Click QUICK PLAY to join an open room. You can also pick a room from the list, choose a team with an open slot, or spectate.'],
+  ['Play with friends', 'The room creator can copy an invite code or link. Open PRIVATE SERVER to paste the code into the invite field, or open the link. A private room also requires its password.'],
+  ['Create a room', 'Open PRIVATE SERVER and CREATE MY ROOM. Choose a name, maps, teams, mode, players per team, and a password. Click CREATE AND JOIN, copy the invite in the dialog, then enter the room. Uncheck PRIVATE ROOM to create a public room.'],
+];
+
+const FAQ: [string, string][] = [
+  ['Do I need to install or pay for anything?',
+   'No. The game is free and runs in your browser, with no download or signup. On a phone, you can add the web beta to your Home Screen from the browser menu when that option is available.'],
+  ['What are the controls?',
+   'WASD moves, mouse aims, left click shoots, right click opens the scope, Ctrl (or C) crouches and steadies your aim, Shift runs, Space jumps, R reloads, I turns the weapon sideways for inspection, 1/2/3 switch between primary, pistol and knife, Z/X/V open the voice commands, M switches teams and Tab shows the scoreboard.'],
+  ['How does a round work?',
+   'The default is 4v4 - you and 3 allied bots against 4 enemy bots - with a 2.2-second respawn. Each round lasts 1 minute and 39 seconds, and the team with more kills when the clock ends takes it. In the default deathmatch setup, three rounds win the match, with the fifth round as the cap. The menu offers best of 1, 3, 5 or 7. In the menu you can change team size from 1 to 8 per side.'],
+  ['Is there a global ranking?',
+   RANKING_DESCRIPTION_EN],
+  ['Does it work on mobile?',
+   'Yes. The web beta has touch controls; use your phone in landscape. Performance varies by device and browser.'],
+  ['Can I play with friends?',
+   'Yes. Open MULTIPLAYER and use QUICK PLAY, the room list, or an invite code or link. You can also create a public or private room and invite friends.'],
+  ['Does the game take a political side?',
+   'No. It’s light satire distributed equally, with no gore and no hate. Matches only use Team E and Team B; Left, Right, Politicians, Urban Tribes, Clowns, Mythic and Funkeiros are cast groups, not political gameplay teams.'],
+];
+
+// CONTROLES vem do dataset PT; aqui só a coluna "ação" é traduzida (a tecla é a mesma).
+const CONTROLES_EN: Record<string, string> = {
+  'W A S D': 'Move',
+  Mouse: 'Aim',
+  Shift: 'Run',
+  'Ctrl ou C': 'Crouch - makes your aim much steadier',
+  'Espaço': 'Jump',
+  'Clique esquerdo': 'Shoot',
+  'Clique direito': 'Scope (weapons with sights) / ADS',
+  R: 'Reload',
+  I: 'Inspect the full weapon and skin',
+  '1 / 2 / 3': 'Primary / pistol / knife',
+  'Z / X / V': 'Voice commands (CS-style radio)',
+  M: 'Switch teams at any time',
+  Tab: 'Scoreboard',
+  Esc: 'Pause',
+};
+
+const jsonld = [
+  {
+    '@type': 'HowTo',
+    '@id': abs('/how-to-play') + '#howto',
+    name: `How to play ${BRAND_FULL}`,
+    description: 'From the first click to the first round won, in 6 steps.',
+    totalTime: 'PT5M',
+    estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
+    tool: [{ '@type': 'HowToTool', name: 'Modern web browser on desktop or mobile' }],
+    step: PASSOS.map((p, i) => ({
+      '@type': 'HowToStep', position: i + 1, name: p.nome, text: p.texto,
+      url: abs('/how-to-play') + '#step-' + (i + 1),
+    })),
+    about: { '@id': GAME_ID },
+  },
+  {
+    '@type': 'FAQPage',
+    '@id': abs('/how-to-play') + '#faq',
+    mainEntity: FAQ.map(([q, a]) => ({
+      '@type': 'Question', name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: 'How to play', item: abs('/how-to-play') },
+    ],
+  },
+];
+---
+<Layout
+  title={`How to play - controls and rules | ${BRAND_FULL}`}
+  description={`${BRAND_FULL} guide: 6 steps from the first click to the first round, the controls table, round and Capture the Flag rules, and the most common questions.`}
+  jsonld={jsonld}
+  h1="How to play"
+  kicker="6 steps · free · web beta"
+  heroImg="/img/map-previews/quebrada.jpg"
+  heroPos="70%">
+  {/* RESPOSTA CURTA E FACTUAL NO TOPO - mesmo desenho da página PT: é o
+      parágrafo que um assistente de IA cita inteiro, então ele responde a
+      pergunta sozinho e usa os mesmos números do JSON-LD. */}
+  <Fragment slot="sub">
+    <strong>Short answer:</strong> open <strong>{HOST}</strong> in a browser; on
+    mobile, turn your phone sideways and use the touch controls. The game is free, with no download
+    or signup.{' '}
+    <strong>WASD</strong> moves, the <strong>mouse</strong> aims, <strong>left click</strong>{' '}
+    shoots and <strong>right click</strong> opens the scope. Each round lasts <strong>1:39</strong>,
+    the default is <strong>4v4</strong> against bots and <strong>3 rounds win</strong> the match.
+  </Fragment>
+
+  <h2>In 6 steps</h2>
+  <ol style="list-style:none;padding-left:0">
+    {PASSOS.map((p, i) => (
+      <li id={`step-${i + 1}`} class="panel" style="margin:10px 0">
+        <h3 style="margin:0"><span style="color:var(--amber-dim)">{String(i + 1).padStart(2, '0')} ·</span> {p.nome}</h3>
+        <p style="margin-top:6px">{p.texto}</p>
+      </li>
+    ))}
+  </ol>
+
+  <h2 id="multiplayer">Multiplayer tutorial</h2>
+  <p>Use a desktop browser or try the mobile web beta in landscape to play with other people. Multiplayer is also in beta.</p>
+  <ol>
+    {MP_STEPS.map(([name, text]) => (
+      <li><strong>{name}.</strong> {text}</li>
+    ))}
+  </ol>
+  <p>In a match, <strong>WASD</strong> moves, the mouse aims, <strong>Tab</strong> opens the scoreboard and <strong>M</strong> switches teams when a slot is available. Bots fill the room’s configured slots.</p>
+
+  <h2>Controls</h2>
+  <div class="tw">
+    <table>
+      <thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        {CONTROLES.map(c => (
+          <tr>
+            <td style="color:var(--amber);white-space:nowrap;font-weight:bold">{c.tecla}</td>
+            <td>{CONTROLES_EN[c.tecla] || c.acao}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Rules</h2>
+  <ul>
+    <li><strong>Format:</strong> 4v4 by default - you plus 3 allied bots against 4 enemy bots -
+      with a 2.2 s respawn. In the menu, team size goes from 1 to 8 per side.</li>
+    <li><strong>Round:</strong> 1:39. The team with more kills when the clock hits zero takes the round;
+      In the default deathmatch setup, 3 rounds win the match and the 5th round is the cap; the menu offers best of 1, 3, 5 or 7.</li>
+    <li><strong>Capture the Flag:</strong> flag numbers and positions depend on each map. It’s the default on {CTF_NOMES.join(', ')}.
+      Any map accepts any mode. In CTF the round ends by capture, not by the clock.</li>
+    <li><strong>AWP:</strong> kills with one shot anywhere on the body. It’s the only weapon in the game with that property.</li>
+    <li><strong>Multikill:</strong> 2 to 6+ kills in a row trigger Unreal Tournament-style announcements; 5 kills without dying is a <em>killing spree</em>.</li>
+    <li><strong>Scoreboard:</strong> your match stats stay saved in your browser and show up in the game’s
+      RANKING menu. {RANKING_DESCRIPTION_EN}</li>
+  </ul>
+
+  <h2>Tips that change the outcome</h2>
+  <ul>
+    <li>The no-scope AWP is inaccurate on purpose: shoot <strong>standing still and crouched</strong>, or open the scope with the right button.</li>
+    <li>The radar always shows allies, and enemies for 1.6 s when they fire. Noise is information.</li>
+    <li>In Praça dos Três Poderes, the giant cracked voting machine in the middle is the best mid cover.</li>
+    <li>Running (Shift) makes noise and costs you accuracy. Walk when you’re crossing an angle.</li>
+    <li>With the knife out you move faster - it’s for rotating, not just for humiliating.</li>
+  </ul>
+
+  <h2>Frequently asked questions</h2>
+  {FAQ.map(([q, a]) => (
+    <details>
+      <summary><strong>{q}</strong></summary>
+      <p>{a}</p>
+    </details>
+  ))}
+
+  <div class="cta-row">
+    <a class="btn-cta" href="/?lang=en">▶ Play now - free</a>
+    <a class="btn-cta btn-2" href="/maps">See the arenas</a>
+  </div>
+</Layout>

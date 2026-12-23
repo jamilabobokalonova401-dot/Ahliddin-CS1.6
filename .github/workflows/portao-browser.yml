@@ -1,0 +1,555 @@
+# portao-browser — O PORTÃO LENTO, o de NAVEGADOR.
+#
+# POR QUE ESTE ARQUIVO EXISTE (issue #83)
+#   O `check:fast` e o ci.yml (pr-fast) rodam TODAS as réguas em node puro. E o que
+#   roda em node é cego para o que os GLB fazem: os barracos da Quebrada, as empenas
+#   da Brasília e as fachadas do Ferro Velho não existem fora do navegador, então
+#   `decal-probe` jurava 334 peças enquanto o dono via 12,7% de parede pintada — 238
+#   decalques morrendo calados, uma classe inteira de defeito SEM PORTÃO. As réguas
+#   que enxergam isso (`eval:grafite`, `eval:select`) existem, exigem servidor no ar
+#   + Chrome + WebGL, e por isso ficaram FORA do portão. Este workflow é esse portão.
+#
+# POR QUE SEPARADO E NÃO DENTRO DO ci.yml
+#   SwiftShader (render por software, o que roda no CI) faz o jogo a ~0,3 FPS e cada
+#   mapa custa minutos (ver docs/docs/instrumentacao-ai.md). Juntar com o pr-fast
+#   tornaria lento o portão que precisa ser rápido. Aqui é o portão LENTO: roda na
+#   `main` e só em PR que toque o que ele carrega (o job `decide`, com o padrão em
+#   scripts/ci/gatilho.mjs), como o smoke-web.yml faz para as rotas do site.
+#
+# O QUE ELE PROVA
+#   · eval:grafite-atual — arte única, suporte e zonas autorizadas nos 14 mapas;
+#                         o censo histórico continua disponível para auditoria.
+#   · eval:select   — a silhueta/pose da tela de seleção contra os personagens elogiados.
+#   · eval:passe:browser — passe Sessão da Treta no lobby real com o mock do /api/passe,
+#                         com mutantes (job portao-passe).
+#   · entrada, armas, boot e ops no mesmo job; a criação do Sertão no job `sertao`, em
+#     paralelo (era o passo mais caro).
+#   Em falha: anexa os JSON (número) e roda eval:grafite:ar --fotos (imagem do porquê).
+name: portao-browser
+
+on:
+  push:
+    branches: [main]
+  # Os três padrões + `ready_for_review`: o draft pula o portão (job `decide`, saída
+  # `pronto`) e o `gh pr ready` roda tudo no mesmo SHA. Sem `converted_to_draft` de
+  # propósito: voltar a draft não cancela o run pronto que já mede este SHA.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Mesmo defeito que o ci.yml tinha: com `github.ref` a chave virava
+# `refs/heads/main` em todo push da main, um grupo só para a branch inteira, e o
+# portão LENTO era o mais penalizado (20 de 29 runs de push na main cancelados —
+# 45 min de render por software jogados fora e nenhum veredito). Por commit na
+# main, por PR no pull_request. Dentro do PR só os quatro `types` acima entram no
+# grupo: push novo cancela o run velho e o `ready_for_review` cancela o run do draft
+# (que só pulava); label, edição e volta a draft não disparam, então não matam o run pronto.
+concurrency:
+  group: portao-browser-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # O FILTRO. Era o `paths:` do `on:`, que deixou 13 PRs de jogo sem portão em 48 h
+  # (lista por arquivo que ninguém atualizava), não deixava check quando não casava e
+  # o GitHub ignora em PR com mais de 300 arquivos. Agora o padrão mora em
+  # scripts/ci/gatilho.mjs (fonte única, medida pela eval:portaogatilho) e o pulo
+  # aparece como SKIPPED, que o check_automerge aceita. Falha FECHADO: push, dispatch,
+  # erro de diff ou do gatilho = roda. Só `rodar=false` exato pula.
+  # RASCUNHO: a saída `pronto` é `false` só em `pull_request` com draft exatamente
+  # `true`; todo job abaixo exige `pronto != 'false'` (saída ausente = roda).
+  decide:
+    # Nome próprio: o cf-preview e o smoke-web também têm um job `decide`. Este é o
+    # check que nasce na hora do `ready_for_review` e segura o PR até o portão novo.
+    name: portao-decide
+    runs-on: ubuntu-latest
+    # 15 e não 5: o checkout com histórico (filter blob:none) deste repo passou de 5 min
+    # em runner lento e o job morria em "operation was canceled" antes de medir (PR #1130).
+    timeout-minutes: 15
+    outputs:
+      rodar: ${{ steps.filtro.outputs.rodar }}
+      pronto: ${{ steps.rascunho.outputs.pronto }}
+    steps:
+      - name: O PR está pronto para o portão?
+        id: rascunho
+        env:
+          EVENTO: ${{ github.event_name }}
+          RASCUNHO: ${{ github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = "pull_request" ] && [ "$RASCUNHO" = "true" ]; then
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=PR em rascunho::portão pulado; roda no gh pr ready (ready_for_review)"
+          else
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Leve: só árvore e commits; os blobs vêm sob demanda (o package.json, se mudou).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: O PR toca o que portao mede?
+        id: filtro
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" != "pull_request" ]; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            echo "$EVENTO: roda sempre"; exit 0
+          fi
+          # -z e quotePath=false: nome com acento sai cru, não entre aspas em octal (que
+          # não casaria com nada e pularia o job). A lista vai separada por NUL.
+          if ! git -c core.quotePath=false diff --no-renames --name-only -z "$BASE...$HEAD" > "$RUNNER_TEMP/arquivos.txt"; then
+            echo "::warning::git diff falhou: sem saber o que mudou, portao roda"
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$(tr -cd '\0' < "$RUNNER_TEMP/arquivos.txt" | wc -c) arquivo(s) no diff"
+          node scripts/ci/gatilho.mjs portao < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/veredito.txt" \
+            || echo "rodar=true" > "$RUNNER_TEMP/veredito.txt"
+          if grep -qx 'rodar=false' "$RUNNER_TEMP/veredito.txt"; then
+            echo "rodar=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  portao-fauna:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: http://localhost:8123
+      # Os arnêses de navegador importam o Playwright do root GLOBAL (npm root -g) e
+      # dirigem o Chromium por CHROME_BIN; PLAYWRIGHT_BROWSERS_PATH fixa onde ele instala.
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      - name: Fauna curada — GLBs, texturas decodificadas e rig dos cinco mapas
+        if: ${{ !cancelled() }}
+        run: npm run eval:map-fauna-curated:runtime
+
+      - name: Guarda captura e auditoria runtime da fauna
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: map-fauna-curated
+          path: artifacts/map-fauna-curated/
+          if-no-files-found: error
+
+  portao-armas:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: http://localhost:8123
+      # Os arnêses de navegador importam o Playwright do root GLOBAL (npm root -g) e
+      # dirigem o Chromium por CHROME_BIN; PLAYWRIGHT_BROWSERS_PATH fixa onde ele instala.
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      - name: Pegada do lobby nos 11 casos públicos
+        if: ${{ !cancelled() }}
+        run: npm run eval:lobbyarmamao
+
+      - name: Mira1P da AK pública
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p artifacts
+          npm run eval:mira-public
+
+      - name: Guarda a medição da mira pública
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mira-public
+          path: artifacts/mira-public.json
+          if-no-files-found: warn
+
+      - name: Todas as armas com mãos e rastro no cano em mobile e desktop
+        if: ${{ !cancelled() }}
+        env:
+          VM_PUBLIC_ASSETS: https://www.corosolto.com.br
+        run: npm run eval:vm-maos-mobile-desktop
+
+      - name: eval:armas (preload de arma por partida)
+        if: ${{ !cancelled() }}
+        run: npm run eval:armas
+
+  portao-controles:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: http://localhost:8123
+      # Os arnêses de navegador importam o Playwright do root GLOBAL (npm root -g) e
+      # dirigem o Chromium por CHROME_BIN; PLAYWRIGHT_BROWSERS_PATH fixa onde ele instala.
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      - name: eval:select (silhueta da tela de seleção)
+        if: ${{ !cancelled() }}
+        run: npm run eval:select
+
+      # A porta de entrada do funil: o gesto que tira a splash não pode apertar o menu
+      # por baixo (medido no runner do #368 — ver tools/eval/entrada-check.mjs).
+      - name: eval:entrada (o gesto que entra não aperta botão do menu)
+        if: ${{ !cancelled() }}
+        run: npm run eval:entrada
+
+      # Perfil móvel real: toque/coarse entra leve antes do primeiro GLB e continua leve
+      # dentro da partida. O mutante prova que a régua acusa quando main.js deixa de ligá-lo.
+      - name: eval:perfilmobile:browser (perfil leve desde o boot)
+        if: ${{ !cancelled() }}
+        run: npm run eval:perfilmobile:browser
+
+      - name: Controles mobile sem disparo involuntário e câmera por toque
+        if: ${{ !cancelled() }}
+        run: npm run eval:toquecontroles
+
+  # Job próprio, e não um passo do portao-controles: as 20 aberturas do lobby real
+  # (12 cláusulas + 8 mutantes) mediram 17 min num Mac com Chrome de GPU, e o
+  # portao-controles já gasta ~9 dos 30 min com SwiftShader. Só precisa do eval:serve, dos
+  # packs (o seletor desenha o personagem do passe) e do Chromium: o /api/passe é o
+  # passe-mock.mjs interceptado no próprio Playwright. Era a única régua de navegador do
+  # passe fora de todo CI (estraga-codigo, PR #1302).
+  portao-passe:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: http://localhost:8123
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      # Anúncio, tela, resgate, convite do visitante, cadeado no seletor e funil com
+      # consentimento; --mutantes prova que cada cláusula reprova.
+      - name: eval:passe:browser (passe no lobby real, com mutantes)
+        env:
+          OUT: /tmp/passe-browser
+        run: npm run eval:passe:browser
+
+      - name: Guarda as capturas do passe
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: passe-browser
+          path: /tmp/passe-browser
+          if-no-files-found: ignore
+
+  portao-core:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: http://localhost:8123
+      # Os arnêses de navegador importam o Playwright do root GLOBAL (npm root -g) e
+      # dirigem o Chromium por CHROME_BIN; PLAYWRIGHT_BROWSERS_PATH fixa onde ele instala.
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Tag exata do pacote de decalques
+        id: packs
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const fonte = fs.readFileSync('scripts/fetch-decals.sh', 'utf8');
+          const url = fonte.match(/URL="\$\{DECALS_PACK_URL:-([^}]+)\}"/)?.[1];
+          const tag = url?.match(/\/download\/([^/]+)\//)?.[1];
+          if (!tag) throw new Error('fetch-decals.sh: tag ausente da URL default de DECALS_PACK_URL');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `decals_tag=${tag}\n`);
+          NODE
+      - name: Cache dos decalques por tag exata
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: public/img/decals
+          key: decals-pack-${{ steps.packs.outputs.decals_tag }}
+      - name: Decalques públicos completos antes do navegador
+        run: |
+          bash scripts/fetch-decals.sh
+          node tools/eval/assets-check.mjs --so=decals
+
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Consentimento e coleta de páginas no navegador
+        run: node tools/eval/privacy-choice-check.mjs --browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      # Contrato vigente: 14 nominais completos, sem meta histórica de saturação.
+      - name: eval:grafite-atual (arte única e suporte real, 14 mapas)
+        run: npm run eval:grafite-atual
+
+      - name: Guarda o contrato atual de grafite
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: grafite-atual
+          path: artifacts/grafite-atual/
+          if-no-files-found: warn
+
+      # Vitrine SKINS NOVAS no JOGAR: some com a loja fora, não baixa vídeo no boot, não move o JOGAR.
+      - name: eval:treta-vitrine (vitrine da loja no menu principal)
+        if: ${{ !cancelled() }}
+        env:
+          OUT: /tmp/treta-vitrine
+        run: node tools/eval/treta-vitrine-browser.mjs
+
+      # O main.js AVALIA? B1–B7 do boot-check com o Chromium do runner (sobe o astro dev sozinho).
+      - name: eval:boot (o main.js terminou de avaliar; falha de entrada recupera)
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ''
+        run: npm run eval:boot
+
+      # As provas de navegador da camada operacional: boot provado + ops.js lido, TDZ vira
+      # crítico, e a sonda barra POST/beacon (o contrato "só lê"). Sem Playwright são puladas.
+      - name: ops:selftest — cenários de navegador
+        if: ${{ !cancelled() }}
+        run: node tools/ops/selftest.mjs --so=navegador
+      # Número diz que caiu; imagem diz por quê. Só quando algum passo acima reprova.
+      - name: Fotos das piores células (só em falha)
+        if: failure()
+        env:
+          JSON: '1'
+        run: npm run eval:grafite:ar -- --fotos 6 || true
+
+      - name: Anexa capturas e números da falha
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portao-browser-artifacts
+          path: |
+            tools/eval/graffiti_census.json
+            tools/eval/graffiti_audit.json
+            tools/eval/select_inflate.json
+            /tmp/graffiti-audit/**
+            /tmp/eval-serve.log
+            /tmp/treta-vitrine/**
+          if-no-files-found: ignore
+
+  # O check único do portão: o ruleset exige este nome. O Sertão entra no `needs` porque
+  # matrix pulada não expande o nome (o check sai com a expressão crua da matrix), então
+  # `Sertão — criacao` não serve de check obrigatório.
+  portao:
+    needs: [decide, portao-fauna, portao-armas, portao-controles, portao-core, portao-passe, sertao]
+    if: ${{ needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Portão verde só se os portões paralelos e o Sertão forem
+        run: |
+          STRING='''${{ toJson(needs) }}'''
+          python3 -c 'import json,sys; n=json.loads(sys.argv[1]); bad=[k+" terminou em "+v["result"] for k,v in sorted(n.items()) if v["result"]!="success"]; print("\n".join(bad) if bad else "portao: os portões paralelos e o Sertão verdes"); sys.exit(bool(bad))' "$STRING"
+
+  sertao:
+    name: Sertão — ${{ matrix.shard.nome }}
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Um shard ruim não cancela os IDs independentes do outro.
+      fail-fast: false
+      matrix:
+        shard:
+          # Criação: uma simulação média, com deformação, percurso e evidência visual.
+          - nome: criacao
+            checks: LG1,LG2,LG3
+          # Ciclo de vida: médio+bajo compartilham report/reset/contato/disposal.
+          - nome: ciclo-vida
+            checks: LG4,LG5,LG6,LG7,LG8
+    env:
+      BASE: http://localhost:8123
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      - name: Criação do Sertão (GLBs servidos, caminhada, percurso e contato)
+        env:
+          ARTIFACT_DIR: artifacts/sertao-astra/livestock-runtime-${{ matrix.shard.nome }}
+        run: npm run eval:sertao-livestock-runtime -- --checks=${{ matrix.shard.checks }}
+
+      - name: Evidência visual da criação do Sertão
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sertao-livestock-runtime-${{ matrix.shard.nome }}
+          path: artifacts/sertao-astra/livestock-runtime-${{ matrix.shard.nome }}/
+          if-no-files-found: warn
+
+      - name: Log do servidor (só em falha)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portao-sertao-serve-log-${{ matrix.shard.nome }}
+          path: /tmp/eval-serve.log
+          if-no-files-found: ignore

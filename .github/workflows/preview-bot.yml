@@ -1,0 +1,48 @@
+# Comentário de classificação para PR de FORK: o código do fork não roda aqui; só a
+# lista de arquivos do diff é lida, com o GITHUB_TOKEN de leitura.
+name: preview-bot
+
+# Só `opened`/`reopened` (17/11/2026). Medido em 30 dias: 2.414 runs, 2.395 skipped. O
+# `if:` abaixo só deixa passar PR de fork e nunca `labeled`, então `labeled` não tinha
+# run útil possível; e `synchronize` só servia para revogar `preview-autorizado`, label
+# que não gatinga nada desde 22/08 (e repostava a classificação a cada push do fork).
+# PR de casa continua gerando run pulado em open/reopen: fork não é filtrável no gatilho.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  avaliar:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Classificação do diff para o revisor (área sensível ou diff grande). Não
+      # promete preview: o de PR é Cloudflare (cf-preview.yml) e o da Vercel virou
+      # emergência por dispatch.
+      - name: classifica o diff sem executar código do fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$REPO/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename + " +" + (.additions|tostring) + " -" + (.deletions|tostring)' > /tmp/arquivos.txt
+          TOTAL=$(gh api "repos/$REPO/pulls/$PR" --jq '.additions + .deletions')
+          PERIGO=$(grep -cE '^\.github/|^scripts/|^package(-lock)?\.json|^borda\.json|^src/pages/api/|^supabase/|^\.env' /tmp/arquivos.txt || true)
+          if [ "$PERIGO" -gt 0 ] || [ "$TOTAL" -gt 3000 ]; then
+            TEXTO="sensitive area or large diff; manual review is required"
+          else
+            TEXTO="fork PR gets no preview URL: in-repo PR previews are isolated in Cloudflare (cf-preview.yml)"
+          fi
+          gh pr comment "$PR" --repo "$REPO" --body "🤖 **cs-brasil-ai-bot**: $TEXTO."
+
+# O JOB `preview` SAIU DAQUI (22/08). Na fase 6, o par Vercel
+# `preview-build.yml`/`preview-deploy.yml` foi removido; preview de PR interno é
+# `cf-preview.yml` + `cf-preview-deploy.yml` (Cloudflare). Este arquivo ficou com a
+# classificação do diff, que continua útil. O label `preview-autorizado` não gatinga
+# nada desde 22/08; a revogação acima é só higiene até o label ser removido do repo.

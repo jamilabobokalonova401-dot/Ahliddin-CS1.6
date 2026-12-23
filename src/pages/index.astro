@@ -1,0 +1,1817 @@
+---
+import { HOME_FAQ, HOME_FAQ_EN } from '../data/home-faq';
+import { MAPAS } from '../data/jogo';
+import { BRASAO_VERSAO } from '../../public/js/brasoes_versao.js';
+import { EMOTES_ENABLED } from '../../public/js/emote-features.js';
+import { IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM } from '../../public/js/cenarios.js';
+import pkg from '../../package.json';
+import Community from '../components/Community.astro';
+import AccountEntry from '../components/AccountEntry.astro';
+import LoginPrompt from '../components/LoginPrompt.astro';
+import TretaStore from '../components/TretaStore.astro';
+import TretaDialogs from '../components/TretaDialogs.astro';
+import '../styles/career-rank.css';
+import { SITE, SHARE_ORIGIN, abs, routeOgPath, DISCORD_URL, TELEGRAM_URL, GITHUB_URL, REDES_OFICIAIS, SUPPORT_URL_BR, SUPPORT_URL_INTL, RANKING_ON, RANKING_DESCRIPTION_PT, DESC_LONG } from '../lib/site';
+import { X_PIXEL_ID } from '../lib/x-pixel';
+
+/* KONTENT bo‘yicha CSS versiyasi: faqat CSS o‘zgarganda paket versiyasi o‘zgarmaydi va
+   WebView eski CSS ni ko‘rsatardi. URL dagi fayl xeshi keshni o‘zi yangilaydi. Build dan
+   (astro.config.mjs) keladi: bu sahifa /u/<perfil> SSR da `public/` siz ham ishlaydi. */
+declare const __CSS_REV__: { style: string; social: string; treta: string };
+const { social: SOCIAL_CSS_REV, treta: TRETA_CSS_REV, style: CSS_REV } = __CSS_REV__;
+declare const __TP_CSS__: { arquivos: string[]; rev: string };
+const TP_CSS = __TP_CSS__;
+
+/* Ataylab STATIK: Stateloop SSR chiqarmaydi va bu yerdagi `prerender = false`
+   build paytida dist/client/index.html yaratilishiga to‘sqinlik qilardi. Mamlakat bo‘yicha til: /api/geo-lang. */
+const CONTENT_TABS = [
+  ['sobre', 'HAQIDA', 'HAQIDA'], ['como-jogar', 'QANDAY O‘YNALADI', 'QANDAY O‘YNALADI'],
+  ['personagens', 'PERSONAJLAR', 'PERSONAJLAR'], ['armas', 'QUROLLAR', 'QUROLLAR'],
+  ['mapas', 'XARITALAR', 'XARITALAR'], ['mapa', 'JONLI XARITA', 'JONLI XARITA'],
+  ['changelog', 'YANGILIKLAR', 'YANGILIKLAR'], ['apoie', 'QO‘LLAB-QUVVATLASH', 'QO‘LLAB-QUVVATLASH'],
+];
+/* DOIMIY YO‘L (docs/adr/0008-rotas-fixas.md): src/pages/[...hub].astro bu sahifani
+   public/js/rotas.js dagi har bir yo‘l uchun `rota` bilan chiqaradi. `rota` siz — bosh sahifa.
+   /u/<perfil> SSR (src/pages/u/[...path].astro) ham bu sahifani chiqaradi: profil head qismini
+   (sarlavha, og:image, og:type, JSON-LD) va o‘qiladigan profilni `perfil` slotiga yuboradi. */
+const rota = Astro.props.rota as undefined | { caminho: string; titulo: string; descricao: string; indexavel: boolean; canonical?: string;
+  estado?: Record<string, string>; hasProfileHeading?: boolean; tituloPagina?: string; ogTipo?: string; imagem?: { url: string; alt: string } | null; jsonLd?: Record<string, unknown> };
+const HOME_TITLE = 'Ahliddin 1.6 CS - Bepul brauzer FPS o‘yini';
+const pageTitle = rota ? (rota.tituloPagina || `${rota.titulo} · Ahliddin 1.6 CS`) : HOME_TITLE;
+const ogImage = rota?.imagem === undefined
+  ? { url: rota ? abs(routeOgPath(rota.caminho, pageTitle)) : abs('/og-image.jpg'), alt: rota ? `${rota.titulo} · Ahliddin 1.6 CS` : 'Ahliddin 1.6 CS - Ikki jamoali bepul brauzer FPS o‘yini' }
+  : rota.imagem;
+const ogTitle = rota ? pageTitle : 'Ahliddin 1.6 CS - Bepul brauzer FPS o‘yini';
+const pageDesc = rota ? rota.descricao : DESC_LONG;
+const initialSection = rota?.estado?.secao || (rota?.hasProfileHeading ? 'comunidade' : 'jogar');
+const initialHubTab = ['jogar', 'loja', 'ranking', 'comunidade', 'sobre', 'feedback', 'apoie'].includes(initialSection)
+  ? initialSection : 'jogar';
+const directSettings = rota?.estado?.janela === 'configuracoes';
+const initialNetwork = rota?.estado?.partida === 'multiplayer' ? 'mp' : 'sp';
+const initialMpTab = rota?.estado?.servidor === 'privado' ? 'private' : 'public';
+const initialWindow = rota?.estado?.janela || '';
+const initialStoreView = { armas: 'weapons', personagens: 'characters', luvas: 'gloves', packs: 'packs', quests: 'quests' }[rota?.estado?.loja || ''] || 'characters';
+const initialSocial = rota?.estado?.social || 'profile';
+const initialProfile = rota?.estado?.perfil || '';
+const brasaoE = `/img/brasoes/e.png?v=${BRASAO_VERSAO.e}`;
+const brasaoB = `/img/brasoes/b.png?v=${BRASAO_VERSAO.b}`;
+const initialGuide = rota?.estado?.guia || '';
+const pageUrl = abs(rota ? (rota.canonical || rota.caminho) : '/');
+const selfUrl = abs(rota ? rota.caminho : '/');
+const V = pkg.version;
+// Deploy commit (multiplayer brauzer build ini yozib boradi). CS_BUILD_SHA Cloudflare
+// workflow laridan keladi: pull_request_target da GITHUB_SHA baza commit i bo‘ladi.
+const SHA_CANDIDATO = import.meta.env.CS_BUILD_SHA || import.meta.env.VERCEL_GIT_COMMIT_SHA || import.meta.env.GITHUB_SHA || '';
+const GIT_SHA = /^[a-f0-9]{40}$/.test(SHA_CANDIDATO) ? SHA_CANDIDATO : '';
+declare const __MANIFESTO_JS__: {
+  modules: string[];
+  revision: string;
+  vendorModules: string[];
+  vendorRevision: string;
+};
+const {
+  modules: MODULOS,
+  revision: JS_REV,
+  vendorModules: VENDOR_MODULES,
+  vendorRevision: VENDOR_REV,
+} = __MANIFESTO_JS__;
+const OFFLINE_VENDOR = JSON.stringify(VENDOR_MODULES.map((module) => `/vendor/${module}?v=${V}-${VENDOR_REV}`));
+declare const __PWA_REV__: string;
+const PWA_REV = __PWA_REV__;
+const IMPORTMAP = JSON.stringify({
+  imports: {
+    three: `./vendor/three.module.js?v=${V}`,
+    'three/addons/': './vendor/addons/',
+    ...Object.fromEntries(MODULOS.map((m) => [`./js/${m}`, `./js/${m}?v=${V}-${JS_REV}`])),
+  },
+});
+---
+<!DOCTYPE html>
+<html lang="uz" data-direct-route={rota ? '' : undefined} data-home-ui={rota ? 'hub' : undefined}>
+<head>
+{import.meta.env.DEV && import.meta.env.SOCIAL_LOCAL_GAME_URL && <meta name="cs-local-game" content={import.meta.env.SOCIAL_LOCAL_GAME_URL} />}
+<meta charset="UTF-8">
+<script is:inline define:vars={{ IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM }}>
+/* har qanday skript URL ni o‘qishidan oldin ssenariy havolasini tozalaydi; buscaLimpaDoCenario (public/js/cenarios.js) bilan bir xil qoida */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search), id = p.get('cenario');
+    if (p.get('sala') || IDS_DE_CENARIO.indexOf(id) < 0) return;
+    var limpa = new URLSearchParams({ cenario: id, jogo: '1' });
+    PARAMETROS_DE_ORIGEM.forEach(function (k) { if (p.has(k)) limpa.set(k, p.get(k)); });
+    var busca = '?' + limpa;
+    if (location.search !== busca) history.replaceState(history.state, '', location.pathname + busca + location.hash);
+  } catch (e) { /* history yo‘q: main.js dagi cenario-link.js qayta urinib ko‘radi */ }
+})();
+</script>
+<!-- X conversion tracking base code -->
+<script is:inline define:vars={{ X_PIXEL_ID }}>
+!function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
+},s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
+a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
+twq('config', X_PIXEL_ID);
+</script>
+<!-- End X conversion tracking base code -->
+<script is:inline>
+/* Treta Pop — sukut bo‘yicha; ?ui=legacy birinchi chizishdan oldin eski ko‘rinishga qaytaradi. */
+(function () {
+  try {
+    const ui = new URLSearchParams(location.search).get('ui');
+    if (ui === 'legacy') return;
+    document.documentElement.dataset.ui = 'v3';
+    ['anton-latin-400-normal', 'barlow-semi-condensed-latin-700-normal', 'barlow-semi-condensed-latin-800-normal'].forEach(function (f) {
+      var l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
+      l.href = '/fonts/' + f + '.woff2';
+      document.head.appendChild(l);
+    });
+    var n = 1 + Math.floor(Math.random() * 19);
+    document.documentElement.dataset.splashArte = String(n);
+    var img = document.createElement('link');
+    // slot n (1..19) -> loading-(n+19) fayli: eski loading-1..19 keshidan mustaqil yangi URL lar
+    img.rel = 'preload'; img.as = 'image'; img.href = '/img/loading-' + (n + 19) + '.webp';
+    document.head.appendChild(img);
+  } catch (e) { /* noto‘g‘ri URL: sukut bo‘yicha Treta Pop da davom etadi */ }
+})();
+</script>
+<script src={`/js/privacy-runtime.js?v=${JS_REV}`} is:inline></script>
+<link rel="stylesheet" href={`/social.css?v=${SOCIAL_CSS_REV}`} />
+<link rel="stylesheet" href={`/treta.css?v=${TRETA_CSS_REV}`} />
+<!-- Yuklanish xatolarini tutish uchun modullardan oldin ishlashi shart; tafsilotlar faqat ?debug=1 bilan. -->
+<script is:inline define:vars={{ SUPPORT_URL_BR, SUPPORT_URL_INTL }}>
+/* Server tomonidan HAL QILINGAN qo‘llab-quvvatlash havolalari (Vercel env ustiga yozishi mumkin).
+   O‘yin zero-build va import.meta.env ni o‘qimaydi: busiz PUBLIC_SUPPORT_URL_* o‘zgarishi
+   /apoie ni o‘zgartirib, o‘yin menyusini o‘zgartirmasdi (PR #284). */
+window.__SUPPORT = { br: SUPPORT_URL_BR, intl: SUPPORT_URL_INTL };
+</script>
+<script is:inline define:vars={{ SHARE_ORIGIN }}>
+window.__SHARE_ORIGIN = SHARE_ORIGIN;
+</script>
+<script is:inline define:vars={{ GIT_SHA, V }}>
+window.__CS_BUILD = { sha: GIT_SHA, version: V };
+</script>
+<script is:inline>
+/* Modullardan OLDIN /api/geo-lang so‘rovi; i18n yuklanishda bu promise dan foydalanadi.
+   API bo‘lmasa (sof statik xost), rad etiladi va i18n brauzer tiliga tushadi. */
+window.__GEO_LANG__ = (function () {
+  try {
+    if (new URLSearchParams(location.search).get('lang')) return null;
+    if (localStorage.getItem('cs_lang')) return null;
+  } catch (e) { /* xotira bloklangan: baribir geo ni sinab ko‘radi */ }
+  return fetch('/api/geo-lang')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; });
+})();
+</script>
+<script is:inline>
+(function(){
+  var TETO_SESSAO = 10;      /* har bir sahifa yuklanishida ko‘pi bilan 10 ta HAR XIL xato */
+  var TETO_EXTERNO = 3;      // tashqi xatolar bazada qoladi, lekin alohida kvotaga ega (BUG-51)
+  var TETO_CONSOLE = 3;      // ko‘p console log istisno kvotasini yemaydi (BUG-72)
+  var TETO_MIDIA = 2;        // media bekor qilinishi o‘yinning oddiy holati, istisno emas (BUG-73)
+  var MIGALHAS = 20;         // saqlangan oxirgi harakatlar
+  var DEBUG = new URLSearchParams(location.search).get('debug') === '1';
+  var enviados = {}, corpos = {}, nEnviados = 0, nExternos = 0, nConsole = 0, nMidia = 0, migalhas = [], reportando = false;
+  var relatorioFalha = null, falhaPendente = null, erroDoBoot = null;
+  var inicio = Date.now();
+  var consoleErroNativo = null;
+  try { consoleErroNativo = console.error && console.error.bind(console); } catch(_) {}
+
+  function showDebug(kind, msg, extra){
+    if (!DEBUG) return;
+    // WebGL zaxira ekrani xatoni tushuntiradi; faqat banner yashiriladi, hisobot emas.
+    if (window.__semWebgl) return;
+    try{
+      var el = document.getElementById('crash-overlay');
+      if(!el){
+        el = document.createElement('div'); el.id = 'crash-overlay';
+        el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:2147483647;background:rgba(120,0,0,.94);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace;padding:10px 14px;white-space:pre-wrap;border-top:2px solid #ff5252';
+        el.onclick = function(){ el.remove(); };
+        (document.body || document.documentElement).appendChild(el);
+      }
+      el.textContent = 'DEBUG (' + kind + '): ' + msg + (extra ? ('\n\n' + extra) : '') + '\n\n(yopish uchun bosing)';
+    }catch(_){}
+  }
+
+  /* Baza bilan bir xil guruhlaydi (migration 015): xabar + manba bitta kalitga aylanadi va
+     UPSERT `hits` ni oshiradi. Busiz requestAnimationFrame ichidagi xato soniyasiga 60 qator yuborardi.
+     32-bitli FNV-1a — kriptografiya emas, guruhlash vositasi. */
+  function digital(s){
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  // Backend bilan bir xil normallashtirish; payload xom xabar va source ni saqlaydi (#1151).
+  function normalizaFingerprint(v){
+    return String(v === null || v === undefined ? '' : v).replace(/\bblob:(https?:\/\/[^\/\s]+)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, 'blob:$1');
+  }
+
+  /* `src/pages/api/jserror.ts` dagi `str()` ni takrorlaydi (trim, keyin qisqartirish): xeshlangan
+     qiymat tanadagi qiymat bilan bir xil bo‘lishi kerak, aks holda server fingerprint ni tiklay olmaydi (BUG-71). */
+  function corta(v, max){
+    var t = (v === null || v === undefined ? '' : String(v)).trim();
+    return t ? t.slice(0, max).trim() : '';
+  }
+
+  function versao(){
+    try{
+      var v = window.__CS_BUILD && window.__CS_BUILD.version;
+      return typeof v === 'string' ? v : null;
+    }catch(_){ return null; }
+  }
+
+  /* `window.__game` dan o‘yin konteksti (main.js:556). Hammasi try ichida:
+     kontekstni o‘qish hech qachon haqiqiy xato hisobotini yiqitmasligi kerak. */
+  function contexto(){
+    /* 1-izdagi `host`: busiz panel mahalliy shovqinni jonli saytdagi xatodan ajrata olmaydi,
+       va `version` yetarli bo‘lmaydi. KNOWN-BUGS.md dagi 13/09 tekshiruvi. */
+    var c = { version: versao(), route: location.pathname, breadcrumbs: ['host ' + location.host].concat(migalhas.slice(-(MIGALHAS - 1))) };
+    /* build + kogorta, main.js dagi sinaisDeBuild() qoidasi: xato commit ga bog‘lanadi,
+       headless/QA o‘yinchidan ajratiladi. Backend ustun qo‘shilguncha maydonni e’tiborsiz qoldiradi. */
+    try{
+      c.buildSha = (window.__CS_BUILD && window.__CS_BUILD.sha) || null;
+      c.cohort = navigator.webdriver ? 'automacao'
+        : (/[?&]qa(=|&|$)/.test(location.search) || localStorage.getItem('cs_qa') === '1') ? 'qa' : 'organico';
+    }catch(_){ c.cohort = 'organico'; }
+    try{
+      // 'cs_anon' main.js:403 dagi `ANON_KEY` bilan bir xil kalit — busiz xato
+      // shu brauzer telemetriyasi bilan bog‘lanmaydi.
+      var a = localStorage.getItem('cs_anon');
+      if (a) c.anonId = a;
+    }catch(_){}
+    try{
+      var g = window.__game;
+      if (g) {
+        // `_mapId` (game.js:620), `mapId` EMAS: konstruktor `mapId` ni olib,
+        // pastki chiziqli maydonda saqlaydi. Noto‘g‘ri nom jim `undefined` beradi.
+        c.map = g._mapId || null;
+        c.mode = g.arena ? 'arena' : (g.ctf ? 'ctf' : 'rounds');
+        c.faction = g.playerFaction || null;
+        c.matchSecs = Math.round(g.time || 0);
+        c.nick = g.nickname || null;
+      } else {
+        var n = document.getElementById('nick-input');
+        if (n && n.value) c.nick = n.value.slice(0, 40);
+      }
+    }catch(_){}
+    return c;
+  }
+
+  function reporta(kind, msg, source, stack, externa){
+    if (!window.__csPrivacy?.allowed()) return null;
+    if (reportando) return null;                           // sikldan himoya
+    try{
+      var mFinal = corta(msg, 500) || '?', sFinal = corta(source, 300) || null;
+      var fp = digital(kind + '|' + normalizaFingerprint(mFinal) + '|' + normalizaFingerprint(sFinal || ''));
+      if (enviados[fp]) return { fp: fp, corpo: corpos[fp] || null }; // har bir alohida xato uchun 1 ta avtomatik yuborish
+      if (!enviados[fp]) {
+        if (externa) {
+          if (nExternos >= TETO_EXTERNO) return null;
+          nExternos++;
+        } else if (erroIgnoravel(mFinal)) {
+          /* O‘yinning oddiy holati, istisno emas: bekor qilinish 10 ta haqiqiy xato slotini
+             band qilmasligi uchun alohida savat, qator esa bazada saqlanadi (KNOWN-BUGS.md, BUG-73). */
+          if (nMidia >= TETO_MIDIA) return null;
+          nMidia++;
+        } else if (kind === 'console' && !stack) {
+          if (nConsole >= TETO_CONSOLE) return null;
+          nConsole++;
+        } else {
+          if (nEnviados >= TETO_SESSAO) return null;
+          nEnviados++;
+        }
+        enviados[fp] = 1;
+      }
+      reportando = true;
+      var c = contexto();
+      c.fingerprint = fp; c.kind = kind;
+      c.message = mFinal;
+      c.source = sFinal;
+      c.stack = stack ? String(stack).slice(0, 4000) : null;
+      var corpo = JSON.stringify(c);
+      corpos[fp] = corpo;
+      /* sendBeacon yopilayotgan tabda ham ishlaydi — bu o‘yinchi crash dan keyin chiqib ketganda muhim.
+         Qo‘lda bosishda yuborilganini tasdiqlash uchun fetch ishlatiladi. */
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/api/jserror', new Blob([corpo], {type:'application/json'}))))
+        fetch('/api/jserror', { method:'POST', headers:{'content-type':'application/json'}, body: corpo, keepalive: true }).catch(function(){});
+      reportando = false;
+      return { fp: fp, corpo: corpo };
+    }catch(_){ /* yig‘uvchi hech qachon o‘yinga xalaqit bermaydi */ }
+    reportando = false;
+    return null;
+  }
+
+  /* `src/lib/error-provenance.mjs` dagi `MEDIA_ABORT_RE` bilan BIR XIL regex: ikki tomon
+     farq qilsa, bekor qilish bu yerda kvotani yeydi yoki u yerda issue ochadi (BUG-73). */
+  function erroIgnoravel(r){
+    var msg = String((r && r.message) || r || '');
+    // `name` faqat xato paneli uchun; savatni xabar matni hal qiladi.
+    if (r && r.name === 'AbortError') return true;
+    return /The play\(\) request was interrupted|(?:fetching process for the )?media resource was aborted|^AbortError: The operation was aborted|The play method is not allowed by the user agent or the platform in the current context|play\(\) failed because the user didn't interact with the document first/i.test(msg);
+  }
+  /* `src/lib/error-provenance.mjs` dagi `CONTEXT_LOSS_RE` bilan BIR XIL regex (BUG-82): faqat
+     ochilish panelini ushlab turadi — reporta() yuborishda davom etadi. */
+  function erroDeContexto(m){
+    return /to WebGL2?RenderingContext\.\w+ must be an instance of WebGLShader\b/i.test(String(m || ''));
+  }
+  /* `src/lib/error-provenance.mjs` dagi `REDE_RE` bilan BIR XIL regex: farq qilsa,
+     tarmoq uzilishi xato paneli yoki avtomatik issue ga aylanadi. KNOWN-BUGS.md, BUG-170. */
+  function erroDeRede(m){
+    return /^(?:falha ao abrir [^:]{1,40}: )?(?:network error|load failed|failed to fetch|networkerror when attempting to fetch resource\.?)$/i.test(String(m || '').trim());
+  }
+  /* http URL manbani faqat source/stack da isbotlaydi; xabarda u o‘yin ma’lumoti hisoblanadi.
+     Kengaytma sxemasi istalgan maydonda amal qiladi (#157). */
+  function origemDoJogo(source, stack, mensagem){
+    var sourceText = String(source || '');
+    var extensao = /(?:chrome|moz|safari-web|safari)-extension:\/\//i;
+    // /_vercel/ — Vercel paketi (analytics/speed-insights): same-origin, lekin
+    // uchinchi tomon kodi. Undagi crash o‘yin xatosi emas (#218/#219).
+    var vendor = /\/_vercel\//i;
+    if (extensao.test(sourceText)) return false;
+    if (vendor.test(sourceText) || vendor.test(String(stack || ''))) return false;
+    // `src/lib/error-provenance.mjs` dagi `CARTEIRA_RE` bilan BIR XIL regex (BUG-78).
+    var carteira = /\b(?:window|globalThis|self)\.(?:ethereum|solana|tronWeb|tronLink|phantom|keplr|BinanceChain|coinbaseWalletExtension|web3)\b|\bCannot redefine property:\s*(?:ethereum|solana|web3)\b|\bFailed to connect to MetaMask\b/i;
+    if (carteira.test(sourceText + '\n' + String(stack || '') + '\n' + String(mensagem || ''))) return false;
+    // `src/lib/error-provenance.mjs` dagi `PONTE_INJETADA_RE` bilan BIR XIL regex (BUG-76).
+    var injetado = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|__XL_CALLBACK_xl(?:ReportStatistics|GetAppMetaData)_[0-9a-f]+|addEL_hook|webkit\.messageHandlers)\b/;
+    if (injetado.test(sourceText + '\n' + String(stack || '') + '\n' + String(mensagem || ''))) return false;
+    // `src/lib/error-provenance.mjs` dagi `AUTOMACAO_RE` bilan BIR XIL regex (BUG-151).
+    var automacao = /\bUtilityScript\b|\b__puppeteer_evaluation_script__\b|\bpptr:[/][/]/;
+    if (automacao.test(String(stack || ''))) return false;
+    // `src/lib/error-provenance.mjs` dagi `EVAL_CSP_RE` bilan BIR XIL regex (#798).
+    var evalCsp = /\bEvalError\b.*'unsafe-eval' is not an allowed source of script/;
+    if (/^blob:/i.test(sourceText) && evalCsp.test(String(mensagem || ''))) return false;
+    var propria = location.origin;
+    if (sourceText && /^https?:\/\//i.test(sourceText)) {
+      try {
+        if (new URL(sourceText, location.href).origin !== propria) return false;
+        return true;
+      } catch(_) {}
+    }
+    var prova = sourceText + '\n' + String(stack || '');
+    var urls = prova.match(/https?:\/\/[^\s)'"<>]+/gi) || [];
+    var viuPropria = false, viuExterna = false;
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        if (new URL(urls[i], location.href).origin === propria) viuPropria = true;
+        else viuExterna = true;
+      } catch(_) {}
+    }
+    if (viuPropria) return true;
+    if (extensao.test(prova + '\n' + String(mensagem || ''))) return false;
+    return !viuExterna;
+  }
+
+  function ligaFalha(){
+    var el = document.getElementById('launch-error');
+    if (!el || el.dataset.ready) return el;
+    el.dataset.ready = '1';
+    var retry = document.getElementById('launch-error-retry');
+    var send = document.getElementById('launch-error-report');
+    var status = document.getElementById('launch-error-status');
+    if (retry) retry.onclick = function(){ location.reload(); };
+    if (send) send.onclick = function(){
+      send.disabled = true;
+      send.textContent = 'YUBORILMOQDA…';
+      var envio;
+      try {
+        var corpo = relatorioFalha;
+        envio = corpo
+          ? fetch('/api/jserror', { method:'POST', headers:{'content-type':'application/json'}, body: corpo, keepalive: true })
+              .then(function(r){ return r.ok; }, function(){ return false; })
+          : Promise.resolve(false);
+      } catch(_) { envio = Promise.resolve(false); }
+      envio.then(function(ok){
+        send.textContent = ok ? 'HISOBOT YUBORILDI ✓' : 'QAYTA YUBORIB KO‘RISH';
+        send.disabled = !!ok;
+        if (status) status.textContent = ok ? 'Rahmat. Bu xatoni tezroq tuzatishimizga yordam beradi.' : 'Hozir yuborib bo‘lmadi. Qaytadan urinib ko‘rishingiz mumkin.';
+      });
+    };
+    return el;
+  }
+
+  function mostraFalha(dados){
+    /* ID siz umumiy hisoblash (js/contagem.js): menyu tayyor bo‘lishidan oldingi xato — boot_error. */
+    try { if (!window.__CS_MAIN_READY__ && window.__csConta) window.__csConta('boot_error'); } catch(_) {}
+    var el = ligaFalha();
+    if (!el) { falhaPendente = dados; return; }
+    var code = document.getElementById('launch-error-code');
+    if (code) code.textContent = dados.fp ? ('KOD ' + dados.fp.toUpperCase()) : 'MAHALLIY HISOBOT';
+    el.classList.remove('hidden');
+    try { document.getElementById('launch-error-retry').focus(); } catch(_){}
+  }
+
+  /* RÉGUA:launch-watchdog início - `tools/eval/launch-watchdog-check.mjs` shu yerdan oxirgi
+     belgigacha ajratib olib, soxta soatli `vm` da ishga tushiradi. */
+  var lancamento = {
+    ativo: false, etapa: null, timer: null, ocultou: false, ultimaInteracao: 0,
+    begin: function(etapa, timeout, concluiu){
+      if (this.timer) clearTimeout(this.timer);
+      this.ativo = true; this.etapa = etapa;
+      /* Latch ni iste’mol qiladi: har bir yashirinish holatida bir marta, abadiy emas.
+         Busiz tab almashtirish butun sessiya davomida watchdog ni o‘chirib qo‘yardi (LW6). */
+      this.ocultou = document.visibilityState === 'hidden';
+      var self = this;
+      this.timer = setTimeout(function(){
+        /* Tab fonda bo‘lsa ham `setTimeout` ishlaydi, rAF esa to‘xtaydi (BUG-167, LW1/LW3/LW6). */
+        if (self.ocultou || document.visibilityState === 'hidden') { self.begin(etapa, timeout, concluiu); return; }
+        if (concluiu) {
+          var v = concluiu();
+          /* #241: 'rede-lenta' = real JARAYON bor (masalan, GLB lar kelmoqda), faqat sekin.
+             Xato berish o‘rniga watchdog ni yangilaydi. */
+          if (v === 'rede-lenta') { self.begin(etapa, timeout, concluiu); return; }
+          if (v) { self.ready(etapa); return; }
+        }
+        self.fail(new Error(etapa + ' ni ochish vaqti tugadi'), 'launch-watchdog');
+      }, timeout || 12000);
+    },
+    ready: function(etapa){
+      if (etapa && this.etapa && etapa !== this.etapa) return;
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null; this.ativo = false; this.etapa = null;
+    },
+    fail: function(err, source){
+      var etapa = this.etapa || 'arena';
+      this.ready();
+      var msg = (err && err.message) || String(err || 'noma’lum xatolik');
+      var stack = err && err.stack;
+      if (/watchdog$/.test(source || '') && consoleErroNativo) {
+        try { consoleErroNativo(etapa + ' ni ochishda xatolik', err); } catch(_) {}
+      }
+      var registro = reporta('error', etapa + ' ni ochishda xatolik: ' + msg, source || 'launch', stack);
+      relatorioFalha = registro && registro.corpo;
+      mostraFalha({ fp: registro && registro.fp });
+    }
+  };
+  /* Tab tikdan oldin yashirinib qaytishi mumkin: bu latch siz fonda o‘tgan vaqt ham limitga qo‘shilardi. */
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') lancamento.ocultou = true; });
+  /* #671: INPUT orqali tiriklik tekshiruvi. Yaqinda bosilgan tugma = UI ishlayapti = yangilanadi;
+     3 soniya davomida harakat bo‘lmasa = haqiqiy qotish va xato beriladi. */
+  ['pointerdown', 'keydown', 'click'].forEach(function (tipo) {
+    document.addEventListener(tipo, function () { lancamento.ultimaInteracao = Date.now(); }, true);
+  });
+  /* RÉGUA:launch-watchdog fim */
+  window.__gameLaunch = lancamento;
+
+  document.addEventListener('DOMContentLoaded', function(){
+    ligaFalha();
+    if (falhaPendente) { var f = falhaPendente; falhaPendente = null; mostraFalha(f); }
+  });
+
+  /* Izlar: o‘yinchi NIMA QILGANI, hech qachon NIMA YOZGANI emas (migration 015). */
+  /* Yuklanishda tarmoq holatini bilishning yagona imkoniyati (BUG-74). */
+  function estadoDaRede(){
+    try{
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      return 'rede online=' + (navigator.onLine !== false) + ' tipo=' + ((c && c.effectiveType) || '?');
+    }catch(_){ return 'rede online=? tipo=?'; }
+  }
+  function migalha(txt){
+    migalhas.push(new Date().toISOString().slice(11, 19) + ' ' + String(txt).slice(0, 120));
+    if (migalhas.length > MIGALHAS) migalhas.shift();
+  }
+  window.__migalha = migalha;   // o‘yin qadamini belgilash uchun hook
+  document.addEventListener('click', function(e){
+    try{
+      var t = e.target && e.target.closest ? e.target.closest('button,[id],a') : null;
+      if (t) migalha('clique ' + (t.id ? '#' + t.id : t.tagName.toLowerCase()));
+    }catch(_){}
+  }, true);
+
+  window.addEventListener('error', function(e){
+    var loc = e.filename ? (e.filename + ':' + e.lineno + ':' + e.colno) : '';
+    var msg = (e.message || e.error || '?');
+    if (consoleErroNativo) {
+      try { consoleErroNativo('Qayta ishlanmagan global xato', e.error || msg); } catch(_) {}
+    }
+    /* filename va stack siz "Script error." — brauzer yashirgan tashqi cross-origin xato.
+       O‘yin kodi same-origin (/js, /vendor) bo‘lgani uchun uni e’tiborsiz qoldiramiz (#136). */
+    if (!e.filename && !(e.error && e.error.stack) && /^script error/i.test(String(msg))) return;
+    var interna = origemDoJogo(e.filename, e.error && e.error.stack, String(msg));
+    // Factory yakuniy xatoni allaqachon yozib olgan; throw faqat renderer siz modulni to‘xtatadi.
+    if (window.__semWebgl && /sem_webgl/.test(String(msg))) return;
+    if (interna) showDebug('error', msg + (loc ? ('  @ ' + loc) : ''), e.error && e.error.stack);
+    reporta('error', msg, loc, e.error && e.error.stack, !interna);
+    if (!window.__CS_MAIN_READY__ && interna) erroDoBoot = e.error || new Error(String(msg));
+    if (lancamento.ativo && interna && !erroDeContexto(String(msg))) lancamento.fail(e.error || new Error(String(msg)), loc);
+  });
+  /* Boshqa realm (iframe, kengaytma) xatosi `instanceof` dan o‘tmaydi (#1494/#1495). */
+  function comoErro(r){
+    return r && typeof r === 'object' && typeof r.message === 'string' ? r : new Error(String(r));
+  }
+  window.addEventListener('unhandledrejection', function(e){
+    var r = e.reason;
+    var interna = origemDoJogo(null, r && r.stack, String((r && r.message) || r || ''));
+    if (consoleErroNativo) {
+      try { consoleErroNativo('Qayta ishlanmagan Promise xatosi', r); } catch(_) {}
+    }
+    if (interna) showDebug('promise', (r && r.message) || String(r), r && r.stack);
+    reporta('promise', (r && r.message) || String(r), null, r && r.stack, !interna);
+    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(comoErro(r), 'promise');
+  });
+
+  /* Bitta global xato o‘yin to‘xtaganini isbotlamaydi. Xato ekrani faqat olg‘a siljishi kerak bo‘lgan harakat to‘xtaganda chiqadi. */
+  window.addEventListener('pointerdown', function(e){
+    try{
+      var alvo = e.target && e.target.closest ? e.target.closest('#boot-splash,#btn-jogar') : null;
+      if (!alvo || e.target.closest('[data-splash-fica]')) return;
+      if (alvo.id === 'btn-jogar' && document.documentElement.dataset.homeUi === 'hub') return;
+      if (alvo.id === 'boot-splash') {
+        var prompt = document.getElementById('splash-enter');
+        var pronto = prompt && !prompt.classList.contains('hidden');
+        /* RÉGUA:launch-watchdog entrada início */
+        /* Faqat zaxira tizimi qabul qila oladigan bosish istisno qilinadi; boshqa bosish qayta tekshiriladi. */
+        if (window.__CS_BOOT_FALLBACK_ARMED__ && pronto) return;
+        /* RÉGUA:launch-watchdog entrada fim */
+        if (!window.__CS_MAIN_READY__) {
+          if (erroDoBoot || window.__CS_MAIN_FAILED) {
+            /* Hisobotda qaysi modul qulagani, import map qo‘llab-quvvatlanishi (#362) va tarmoq holati (BUG-74) qayd etiladi. */
+            migalha('boot falhou src=' + (window.__CS_BOOT_SRC || '?'));
+            migalha('importmap suportado=' + !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap')));
+            migalha(estadoDaRede());
+            lancamento.fail(erroDoBoot || new Error('o‘yin kodi yuklanmadi (internet aloqasini tekshiring)'), 'boot-watchdog');
+          } else if (!window.__CS_MAIN_LOADED) {
+            /* Sekin tarmoq (#265): main.js kelishidan oldin splash ochiladi; bosish xato emas. */
+            var st = document.getElementById('boot-status');
+            if (st) st.textContent = 'SEKIN ALOQA — O‘YIN HALI YUKLANMOQDA…';
+          } else if (Date.now() - inicio > 22000) {
+            lancamento.fail(new Error('boshlang‘ich yuklanish javob bermadi'), 'boot-watchdog');
+          }
+        } else if (pronto) {
+          lancamento.begin('entrada', 3000, function(){
+            var splash = document.getElementById('boot-splash');
+            return !splash || splash.classList.contains('gone');
+          });
+        }
+      } else {
+        /* RÉGUA:launch-watchdog menu início: `tools/eval/launch-watchdog-check.mjs` EXTRAI daqui
+           até o marcador de fim e roda o predicado real num vm com relógio e DOM falsos.
+           O watchdog do menu mede "a UI aceitou o clique"; no hub (#671) NAVEGAR é a
+           resposta certa: abrir JOGAR é síncrono e `#hub-mp`/mapa/personagem mantêm o
+           menu aberto de propósito. Quem mexeu nos últimos 3 s tem UI viva: renova. */
+        lancamento.begin('menu', 3000, function(){
+          var menu = document.getElementById('main-menu');
+          var setup = document.getElementById('menu-setup');
+          var confirmacao = document.getElementById('hub-quick');
+          if (menu && menu.classList.contains('hidden')) return true;
+          if (setup && setup.dataset.step === 'profile') return true;
+          if (document.documentElement.dataset.homeUi === 'hub' && confirmacao && !confirmacao.hidden) return true;
+          if (lancamento.ultimaInteracao && Date.now() - lancamento.ultimaInteracao < 3000) return 'rede-lenta';
+          return false;
+        });
+        /* RÉGUA:launch-watchdog menu fim */
+      }
+    }catch(_){}
+  }, true);
+
+  /* console.error faqat ?debug=1 da overlay ochadi. Asl funksiya BIRINCHI chaqiriladi. */
+  try{
+    var orig = consoleErroNativo || console.error;
+    console.error = function(){
+      try{ orig.apply(console, arguments); }catch(_){}
+      // WebGL urinishlari konsolda qoladi, faqat yakuniy xato hisobotga tushadi.
+      if (window.__webglTentativa) return;
+      try{
+        var partes = [];
+        for (var i = 0; i < arguments.length && i < 4; i++) {
+          var a = arguments[i];
+          partes.push(a && a.message ? a.message : String(a));
+        }
+        var m = partes.join(' ');
+        /* Ba’zan xato 1-argumentda keladi: faqat 0-ni o‘qish stack ni yo‘qotardi (BUG-72). */
+        var pilha = null;
+        for (var j = 0; j < arguments.length && j < 4 && !pilha; j++) pilha = (arguments[j] && arguments[j].stack) || null;
+        // boshqa ikki yo‘ldagi kabi himoya: kengaytma loglari overlay ochmaydi va kvotani yemaydi (BUG-51).
+        var interna = origemDoJogo(null, pilha, m);
+        if (interna) showDebug('console', m, pilha);
+        reporta('console', m, null, pilha, !interna);
+      }catch(_){}
+    };
+  }catch(_){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- Hub ning barcha yo‘llari (/jogar/multiplayer, /loja...) shu HTML ni beradi: nisbiy yo‘llar ildizdan yechiladi. -->
+<base href="/">
+<title>{pageTitle}</title>
+<meta name="description" content={pageDesc}>
+<meta name="keywords" content="ahliddin 1.6 cs, cs 1.6, bepul brauzer otishma o‘yini, fps o‘yin, awp, cs 1.6 uzbek, onlayn otishma, three.js veb o‘yin">
+<meta name="author" content="Ahliddin 1.6 CS jamoasi">
+<meta name="robots" content={!rota || rota.indexavel ? 'index, follow, max-image-preview:large' : 'noindex, follow'}>
+<!-- Search Console ildiz sahifadan tekshiradi; bu sahifa o‘z head qismiga ega. -->
+{import.meta.env.GOOGLE_SITE_VERIFICATION && <meta name="google-site-verification" content={import.meta.env.GOOGLE_SITE_VERIFICATION}>}
+<meta name="theme-color" content="#090704">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ahliddin 1.6 CS">
+<link rel="manifest" href="/site.webmanifest">
+<!-- CANONICAL: src/lib/site-origin.mjs dagi xost. -->
+<link rel="canonical" href={pageUrl}>
+<!-- HREFLANG. Bosh sahifa o‘z <head> qismiga ega bo‘lgani uchun bu yerda takrorlangan. -->
+{(!rota || rota.indexavel) && <><link rel="alternate" hreflang="uz" href={pageUrl}>
+<link rel="alternate" hreflang="x-default" href={pageUrl}></>}
+<!-- Faqat bosh sahifada EN varianti (/en, src/pages/en.astro) mavjud. -->
+{!rota && <link rel="alternate" hreflang="en" href={abs('/en')}>}
+<!-- Open Graph -->
+<meta property="og:type" content={rota?.ogTipo || 'website'}>
+<meta property="og:site_name" content="Ahliddin 1.6 CS">
+<meta property="og:title" content={ogTitle}>
+<meta property="og:description" content={pageDesc}>
+<meta property="og:url" content={selfUrl}>
+{ogImage && <><meta property="og:image" content={ogImage.url}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content={ogImage.alt}></>}
+<meta property="og:locale" content="uz_UZ">
+{!rota && <meta property="og:locale:alternate" content="en_US">}
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={ogTitle}>
+<meta name="twitter:description" content={pageDesc}>
+{ogImage && <><meta name="twitter:image" content={ogImage.url}>
+<meta name="twitter:image:alt" content={ogImage.alt}></>}
+<!-- JSON-LD: butun saytda bitta VideoGame tuguni va u SHU YERDA joylashgan.
+     Boshqa sahifalar faqat shu barqaror @id (…/#game) ga murojaat qiladi. -->
+{rota ? (rota.indexavel && <script type="application/ld+json" is:inline set:html={JSON.stringify(rota.jsonLd || {
+  '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: pageTitle,
+  description: pageDesc, inLanguage: 'uz', isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#game` },
+})} />) : <script type="application/ld+json" is:inline set:html={JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE}/#website`,
+      "url": `${SITE}/`,
+      "name": "Ahliddin 1.6 CS",
+      "alternateName": [
+        "Ahliddin 1.6 CS",
+        "CS 1.6",
+        "Ahliddin CS 1.6"
+      ],
+      "inLanguage": "uz",
+      "publisher": {
+        "@id": `${SITE}/#org`
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE}/#org`,
+      "name": "Ahliddin 1.6 CS jamoasi",
+      "url": `${SITE}/`,
+      "logo": `${SITE}/logo.png`
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${SITE}/#webpage`,
+      "url": `${SITE}/`,
+      "name": "Ahliddin 1.6 CS - Bepul brauzer FPS o‘yini",
+      "isPartOf": {
+        "@id": `${SITE}/#website`
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": `${SITE}/og-image.jpg`,
+        "width": 1200,
+        "height": 630
+      },
+      "mainEntity": {
+        "@id": `${SITE}/#game`
+      }
+    },
+    {
+      "@type": "VideoGame",
+      "@id": `${SITE}/#game`,
+      "name": "Ahliddin 1.6 CS",
+      "alternateName": [
+        "Ahliddin 1.6 CS",
+        "CS 1.6",
+        "Ahliddin CS 1.6"
+      ],
+      "url": `${SITE}/`,
+      "image": `${SITE}/og-image.jpg`,
+      "description": DESC_LONG,
+      "genre": [
+        "Otishma",
+        "FPS",
+        "Komediya",
+        "Satira"
+      ],
+      "gamePlatform": [
+        "Web Browser",
+        "Desktop",
+        "Mobile"
+      ],
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Zamonaviy brauzerli har qanday operatsion tizim",
+      "playMode": [
+        "SinglePlayer",
+        "MultiPlayer"
+      ],
+      "inLanguage": "uz",
+      "isAccessibleForFree": true,
+      "isFamilyFriendly": true,
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "BRL",
+        "availability": "https://schema.org/InStock",
+        "url": `${SITE}/`
+      },
+      "author": {
+        "@id": `${SITE}/#org`
+      },
+      "publisher": {
+        "@id": `${SITE}/#org`
+      }
+    }
+  ]
+})} />}
+{!rota && <script type="application/ld+json" is:inline set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', '@id': `${SITE}/#faq`, mainEntity: HOME_FAQ.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) })} />}
+<!-- ICO faylida har bir o‘lcham uchun alohida kesmalar bor; tools/eval/canarinho-icon.mjs bilan yangilang. -->
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href={`/map-preview.css?v=${V}-${JS_REV}`}>
+<link rel="stylesheet" href={`/style.css?v=${V}-${CSS_REV}`}>
+<script is:inline define:vars={{ TP_CSS }}>
+/* Treta Pop ekran stillari: style.css dan keyin va faqat flag yoqilganda. */
+if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(function (f) {
+  var l = document.createElement('link');
+  l.rel = 'stylesheet'; l.href = '/css/tp/' + f + '?v=' + TP_CSS.rev; l.setAttribute('blocking', 'render');
+  document.head.appendChild(l);
+});
+</script>
+<!-- Barcha mahalliy modullar versiyalangan import map orqali o‘tishi kerak. -->
+<script type="importmap" is:inline set:html={IMPORTMAP}></script>
+<script id="offline-core-modules" type="application/json" is:inline set:html={OFFLINE_VENDOR}></script>
+<!-- Identifikatorsiz umumiy hisoblagich: yuklanishda tark etganlarni sanash uchun main.js dan oldin yuklanadi. -->
+<script type="module" async src={`/js/contagem.js?v=${V}-${JS_REV}`} is:inline></script>
+<link rel="stylesheet" href={`/map-preview.css?v=${V}-${JS_REV}`} />
+</head>
+<body>
+{!rota?.hasProfileHeading && <h1 class="sr-only">Ahliddin 1.6 CS - Botlar va multiplayer beta bilan bepul brauzer FPS o‘yini</h1>}
+
+<!-- YUKLANISH EKRANI (BOOT SPLASH): dastlabki yuklanishni yopadi va birinchi bosishda
+     ovozni ochadi. Menyu ostida yuklanib, splash yopilganda tayyor chiqadi. -->
+<div id="boot-splash" style="position:fixed;inset:0;z-index:200;background-color:#141216">
+  <div class="splash-frame">
+    <canvas id="splash-logo" width="900" height="360"></canvas>
+    <div class="splash-sub">SNAYPER ARENASI · E JAMOASI × B JAMOASI</div>
+    <div id="splash-character-stage" aria-hidden="true">
+      <canvas id="load-character-3d"></canvas>
+    </div>
+    <div class="splash-bar"><div id="boot-bar-fill"></div></div>
+    <div class="splash-status"><span id="boot-status">ARENA YUKLANMOQDA…</span><span id="boot-pct">0%</span></div>
+    <div id="splash-enter" class="hidden">ISTALGAN TUGMANI BOSING</div>
+  </div>
+  <div class="splash-ver" id="splash-ver"></div>
+  <div class="tp-splash">
+    <div class="tp-splash__centro">
+      <div class="tp-splash__progresso">
+        <div class="tp-splash__topo"><span class="tp-splash__status" id="tp-splash-status">ARENA YUKLANMOQDA…</span><span class="tp-num" id="tp-splash-pct">0%</span></div>
+        <div class="tp-splash__barra"><i></i></div>
+        <ul class="tp-splash__etapas">
+          <li data-etapa="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>LOBBI</li>
+          <li data-etapa="personagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>SIZNING PERSONAJINGIZ<small>fon rejimida</small></li>
+          <li data-etapa="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>OVOZ<small>fon rejimida</small></li>
+        </ul>
+      </div>
+      <button id="tp-splash-jogar" class="tp-btn tp-btn--primario" type="button" disabled><span class="tp-ital">O‘YNASH</span><kbd>ENTER</kbd></button>
+      <p class="tp-splash__convidado" id="tp-splash-convidado" data-vazio>Siz <b>mehmon</b> sifatida kirmoqdasiz</p>
+    </div>
+    <div class="tp-splash__dica"><b>MASLAHAT</b><span>Qurolni aylantirib, skinni to‘liq ko‘rish uchun I tugmasini bosing.</span></div>
+    <div class="tp-splash__canto"><button id="tp-splash-som" type="button" data-splash-fica data-vazio aria-pressed="true" aria-label="Menyu musiqasini o‘chirish" title="Menyu musiqasini o‘chirish"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="speaker-body" d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="speaker-wave" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="speaker-off" d="m16 9 5 6m0-6-5 6"/></svg></button><span class="tp-num" id="tp-splash-ver" data-vazio>v0</span></div>
+  </div>
+</div>
+
+<!-- O‘yin/personajlar YUKLANISHI: haqiqiy progress paneli bilan shaffof bo‘lmagan ekran (THREE.LoadingManager) -->
+<div id="load-overlay" class="hidden">
+  <div id="load-kicker">XARITA YUKLANMOQDA</div>
+  <div id="load-versus" class="hidden"><span id="load-vs-a"></span><i>VS</i><span id="load-vs-b"></span></div>
+  <div class="lo-box">
+    <div id="load-map" aria-hidden="true"></div>
+    <div id="load-meta"></div>
+    <div id="load-label">YUKLANMOQDA…</div>
+    <div class="splash-bar lo-bar"><div id="load-bar-fill"></div></div>
+    <div class="splash-status"><span id="load-status">3D MODELLAR YUKLANMOQDA…</span><span id="load-pct">0%</span></div>
+    <!-- Almashib turuvchi MASLAHAT: xarita yuklanayotganda o‘yin ishlayotganini bildiradi. -->
+    <div class="lo-tip"><b>MASLAHAT</b><span id="load-tip"></span></div>
+  </div>
+  <div id="load-character-stage" aria-hidden="true">
+    <span id="load-character-action">YUGURISH</span>
+  </div>
+</div>
+
+<!-- Faqat arenani ochishga urinish muvaffaqiyatsiz bo‘lganda ko‘rsatiladi. -->
+<div id="launch-error" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="launch-error-title">
+  <div class="launch-error-card">
+    <div class="launch-error-kicker">JANG VAQTINCHA TO‘XTADI</div>
+    <h2 id="launch-error-title">ARENA OCHILMADI</h2>
+    <p>Yuklanish paytida nimadir qotib qoldi. Xato parolsiz, avtomatik ravishda qayd etildi.</p>
+    <div id="launch-error-code" class="launch-error-code">MAHALLIY HISOBOT</div>
+    <div class="launch-error-actions">
+      <button id="launch-error-retry" class="btn btn-big" type="button">QAYTA URINISH</button>
+      <button id="launch-error-report" class="btn" type="button">XATO HAQIDA XABAR BERISH</button>
+    </div>
+    <p id="launch-error-status" class="launch-error-status" aria-live="polite">Xohlasangiz, yuqoridagi tugma bilan yuborishni tasdiqlang.</p>
+  </div>
+</div>
+
+<!-- Asosiy menyu -->
+<div id="main-menu" class:list={['screen','cs-screen',{hidden:directSettings}]} data-hub-tab={initialHubTab} data-hub-net={initialNetwork} data-hub-mp-tab={initialMpTab}>
+  <div class="cs-wallpaper"></div>
+  <div class="cs-vignette"></div>
+  <div class="scanlines"></div>
+
+  <div id="hub-ui" class="hub-ui" hidden={!rota || directSettings}>
+    <header class="hub-header">
+      <a class="hub-logo-link" href="/?ui=v3" aria-label="Bosh ekranga qaytish"><img class="hub-logo" src="/logo.png" alt="Ahliddin 1.6 CS" width="160" height="96"></a>
+      <nav class="hub-tabs" role="tablist" aria-label="Bosh sahifa bo‘limlari">
+        <button type="button" role="tab" aria-selected={initialHubTab === 'jogar'} aria-controls="hub-play" data-hub-tab="jogar">O‘YNASH</button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'loja'} aria-controls="hub-shop" data-hub-tab="loja">DO‘KON</button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'ranking'} aria-controls="hub-ranking" data-hub-tab="ranking">REYTING</button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'comunidade'} aria-controls="hub-community" data-hub-tab="comunidade">HAMJAMIYAT <span id="hub-social-unread"></span></button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'sobre'} aria-controls="hub-about" data-hub-tab="sobre">O‘YIN HAQIDA</button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'feedback'} aria-controls="hub-feedback" data-hub-tab="feedback">FIKR-MULOHAZA</button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'apoie'} aria-controls="hub-support" data-hub-tab="apoie">QO‘LLAB-QUVVATLASH</button>
+      </nav>
+      <div class="hub-online" aria-live="polite" hidden><i aria-hidden="true"></i><span id="hub-online-n"></span> ONLAYN</div>
+      <button id="hub-treta-wallet" class="hub-header-action treta-header-wallet" type="button" aria-label="TRETA$ balansini ko‘rish"><img src="/img/treta/coin-classic-saci.webp" alt="" width="26" height="26" aria-hidden="true"><b id="hub-treta-total">T$ · KIRISH</b></button>
+      <button id="hub-music-toggle" class="hub-header-action hub-music-toggle" type="button" aria-pressed="true" aria-label="Menyu musiqasini o‘chirish" title="Menyu musiqasini o‘chirish"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="speaker-body" d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="speaker-wave" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="speaker-off" d="m16 9 5 6m0-6-5 6"/></svg></button>
+      <button id="hub-record" class="hub-header-action" type="button" title="Kliplar uchun bu tabni yozib olish" aria-label="Kliplar uchun bu tabni yozib olish">●</button>
+      <button id="hub-social-resume" class="hub-header-action" type="button" hidden>O‘YINGA QAYTISH ▶</button>
+      <div class="hub-identity-wrap">
+        <button id="hub-account-login" class="hub-identity" type="button" data-state="guest" aria-label="Profilingizni tasdiqlang: kiring yoki hisob yarating"><span id="hub-avatar" class="hub-identity-avatar" aria-hidden="true"></span><b id="hub-identity-name">Profilingizni tasdiqlang</b><span id="hub-identity-cta" class="hub-identity-cta">KIRISH</span></button>
+        <a id="hub-view-profile" class="hub-view-profile" href="/comunidade" hidden>Profilni ko‘rish</a>
+      </div>
+      <button id="hub-profile" type="button" hidden><b id="hub-nick">NIK YO‘Q</b></button>
+      <button id="hub-settings" class="hub-header-action hub-settings" type="button" aria-label="Sozlamalar">⚙</button>
+    </header>
+
+    <section id="hub-play" class="hub-pane hub-play" role="tabpanel" aria-label="O‘ynash" hidden={initialHubTab !== 'jogar'}>
+      <div class="hub-net" role="group" aria-label="O‘yin turi">
+        <button id="hub-sp" type="button" aria-pressed={initialNetwork === 'sp'}>YAKKA O‘YIN</button>
+        <button id="hub-mp" type="button" aria-pressed={initialNetwork === 'mp'}>KO‘P O‘YINCHILI <small>BETA</small></button>
+      </div>
+      <div id="hub-character" class="hub-character" aria-label="Tanlangan personaj"></div>
+      <button id="hub-change-character" class="hub-character-card" type="button">
+        <img id="hub-character-crest" src={brasaoE} width="38" height="38" alt="">
+        <img id="hub-character-portrait" class="pv-compact-portrait" width="38" height="38" alt="" hidden>
+        <span><small>JAMOANGIZ · PERSONAJINGIZ</small><strong id="hub-character-name">PERSONAJINGIZNI TANLANG</strong><small id="hub-character-equipment" class="pv-compact-equipment" hidden></small><span class="hub-character-change">PERSONAJNI ALMASHTIRISH ▸</span></span>
+      </button>
+      <div id="hub-multiplayer-entry" class="hub-multiplayer-entry" hidden={initialNetwork !== 'mp'}>
+        <div class="hub-mp-tabs" role="tablist" aria-label="Server turi">
+          <button id="hub-mp-public" type="button" role="tab" aria-selected={initialMpTab === 'public'}>OCHIQ SERVERLAR</button>
+          <button id="hub-mp-private" type="button" role="tab" aria-selected={initialMpTab === 'private'}>SHAXSIY SERVER</button>
+        </div>
+        <div id="hub-mp-host"></div>
+      </div>
+    </section>
+
+    <TretaStore visible={initialHubTab === 'loja'} initialView={initialStoreView} />
+    <section id="hub-community" class="hub-pane hub-info" role="tabpanel" aria-label="Hamjamiyat" hidden={initialHubTab !== 'comunidade'}><Community tab={initialSocial} profileId={initialProfile} /><slot name="perfil" /></section>
+
+    <section id="hub-ranking" class="hub-pane hub-info" role="tabpanel" aria-label="Reyting" hidden={initialHubTab !== 'ranking'}>
+      <div class="hub-kicker">02 · ARXIV</div><h2>REYTING</h2>
+      <p>Barcha o‘yinlar uchun umumiy jadval: har bir yo‘q qilish bitta ball beradi. Turli profillar o‘rtasidagi tasdiqlangan multiplayer yo‘q qilishlari qo‘shimcha bir ball beradi.</p>
+      <button id="hub-rank-profile" class="hub-rank-profile" type="button" hidden>{RANKING_ON ? 'QATNASHISH UCHUN NIK YARATISH ▸' : 'NIKINGIZNI SOZLASH ▸'}</button>
+      <div id="hub-rank-local" class="hub-rank-stats"></div>
+      <div id="hub-rank-global" class="hub-rank-global"><p>{RANKING_DESCRIPTION_PT}</p></div>
+      <div class="hub-rank-actions">
+        <a href="/comunidade/ranking">TO‘LIQ VA DO‘STLAR ORASIDAGI REYTING ▸</a>
+        <button id="hub-rank-share" class="hub-rank-profile" type="button">REYTINGNI ULASHISH</button>
+      </div>
+    </section>
+
+    <section id="hub-about" class="hub-pane hub-info" role="tabpanel" aria-label="O‘yin haqida" hidden={initialHubTab !== 'sobre'}>
+      <div class="hub-kicker">03 · O‘YIN</div><h2>O‘YIN HAQIDA</h2>
+      <nav class="hub-content-tabs" role="tablist" aria-label="O‘yin qo‘llanmalari">
+        <button id="guide-overview" type="button" role="tab" aria-selected={!initialGuide} aria-controls="hub-about-overview" data-guide="overview" data-content-en="UMUMIY">UMUMIY</button>
+        {CONTENT_TABS.map(([route, label, en]) => <a id={`guide-${route}`} href={`/${route}`} role="tab" aria-selected={initialGuide === route} aria-controls="hub-about-content" tabindex={initialGuide === route ? 0 : -1} data-guide={route} data-content-en={en}>{label}</a>)}
+      </nav>
+      <div id="hub-about-overview" role="tabpanel" aria-labelledby="guide-overview" hidden={!!initialGuide}>
+      <p>Ahliddin 1.6 CS — bepul brauzer FPS o‘yini. Botlarga qarshi kiring yoki boshqa o‘yinchilar bilan o‘ynang, jamoangizni tanlang va xaritalarda g‘alaba uchun kurashing.</p>
+      <div id="hub-factions" class="hub-factions"></div>
+      <a class="hub-changelog" href="/changelog"><small>SO‘NGGI YANGILANISHDA</small><strong>Arenada nimalar o‘zgarganini ko‘ring</strong><span>YANGILIKLAR ↗</span></a>
+      <nav class="hub-link-grid" aria-label="O‘yin bilan tanishing">
+        <a href="/clans">KLANLAR ↗</a><a href="/sobre">HAQIDA ↗</a><a href="/como-jogar">QANDAY O‘YNALADI ↗</a>
+        <a href="/armas">QUROLLAR ↗</a><a href="/mapas">XARITALAR ↗</a>
+        <a href="/personagens">PERSONAJLAR ↗</a><a href="/mapa">JONLI XARITA ↗</a>
+        <a href="/changelog">YANGILIKLAR ↗</a><a href="https://github.com/corosolto/client" target="_blank" rel="noopener">KOD ↗</a>
+        <a href="/privacidade">MAXFIYLIK ↗</a><a href="/termos">FOYDALANISH SHARTLARI ↗</a>
+      </nav>
+      <div class="hub-faq" id="game-faq">
+        <h3 data-en="KO‘P SO‘RALADIGAN SAVOLLAR">KO‘P SO‘RALADIGAN SAVOLLAR</h3>
+        {HOME_FAQ.map(([q, a], i) => <details><summary data-en={HOME_FAQ_EN[i][0]}>{q}</summary><p data-en={HOME_FAQ_EN[i][1]}>{a}</p></details>)}
+      </div>
+      </div>
+      <div id="hub-about-content" class="hub-about-content" role="tabpanel" aria-labelledby={initialGuide ? `guide-${initialGuide}` : 'guide-sobre'} hidden={!initialGuide}>
+        <p class="hub-guide-loading" role="status" hidden={!!initialGuide}>QO‘LLANMA YUKLANMOQDA…</p>
+        <iframe id="hub-guide-frame" title="O‘yin qo‘llanmasi" src={initialGuide ? `/${initialGuide}?embed=1` : undefined} hidden={!initialGuide}></iframe>
+      </div>
+    </section>
+
+    <section id="hub-feedback" class="hub-pane hub-info" role="tabpanel" aria-label="Fikr-mulohaza" hidden={initialHubTab !== 'feedback'}>
+      <div class="hub-kicker">04 · OCHIQ KANAL</div><h2>FIKRINGIZNI YUBORING</h2>
+      <p>Xato topdingizmi yoki g‘oyangiz bormi? Xabaringiz o‘yin jamoasiga yetib boradi.</p>
+      <div class="hub-feedback-grid"><div class="hub-feedback-main">
+      <div id="hub-fb-types" class="hub-modal-filters" role="group" aria-label="Fikr turi">
+        <button type="button" data-hub-fb-type="BUG" aria-pressed="true">XATO</button>
+        <button type="button" data-hub-fb-type="IDEIA" aria-pressed="false">G‘OYA</button>
+        <button type="button" data-hub-fb-type="JOGABILIDADE" aria-pressed="false">O‘YIN JARAYONI</button>
+        <button type="button" data-hub-fb-type="MAPA" aria-pressed="false">XARITA</button>
+        <button type="button" data-hub-fb-type="OUTRO" aria-pressed="false">BOSHQA</button>
+      </div>
+      <label for="hub-fb-msg">XABAR</label>
+      <textarea id="hub-fb-msg" maxlength="2000" rows="5" placeholder="Nima bo‘lganini yoki nimalarni ko‘rishni xohlashingizni yozing…"></textarea>
+      <label for="hub-fb-email">EMAIL · YUBORISH UCHUN MAJBURIY</label>
+      <input id="hub-fb-email" type="email" maxlength="254" autocomplete="email" placeholder="siz@email.com">
+      <label class="hub-fb-consent"><input type="checkbox" id="hub-fb-news"> O‘yin yangiliklarini email orqali olishga roziman.</label>
+      <p id="hub-fb-status" aria-live="polite"></p>
+      <button id="hub-fb-send" class="hub-cta" type="button">YUBORISH ▸</button>
+      </div><aside class="hub-feedback-aside"><h3>TO‘G‘RIDAN-TO‘G‘RI BOG‘LANMOQCHIMISIZ?</h3>
+        <a href={DISCORD_URL} target="_blank" rel="noopener">DISCORD <span>↗</span></a>
+        <a href="https://github.com/corosolto/client/issues" target="_blank" rel="noopener">GITHUB ISSUES <span>↗</span></a>
+        <a href={TELEGRAM_URL} target="_blank" rel="noopener">TELEGRAM <span>↗</span></a>
+      </aside></div>
+    </section>
+
+    <section id="hub-support" class="hub-pane hub-info" role="tabpanel" aria-label="O‘yinni qo‘llab-quvvatlash" hidden={initialHubTab !== 'apoie'}>
+      <div class="hub-kicker">05 · LOYIHANI QO‘LLAB-QUVVATLASH</div><h2>O‘YINNI QO‘LLAB-QUVVATLASH</h2>
+      <p>Ahliddin 1.6 CS bepul va ochiq kodli o‘yin. Qo‘llab-quvvatlash serverlar, domen va o‘yinni rivojlantirishga yordam beradi. Yordam berish o‘yinda ustunlik bermaydi.</p>
+      <div class="hub-support-choices">
+        <a href="/apoie"><small>MAHALLIY</small><strong>MeApoia / Pix</strong><span>QO‘LLAB-QUVVATLASH USULINI TANLASH ↗</span></a>
+        <a href={SUPPORT_URL_INTL} target="_blank" rel="noopener"><small>XALQARO</small><strong>Ko-fi</strong><span>XALQARO QO‘LLAB-QUVVATLASH ↗</span></a>
+      </div>
+      <p class="hub-support-note">Sun’iy tariflar yoki mukofotlar yo‘q: miqdorlar va to‘lov usullari qo‘llab-quvvatlash sahifalarida ko‘rsatiladi.</p>
+      <a class="hub-support-source" href={GITHUB_URL} target="_blank" rel="noopener">O‘YIN KODINI GITHUB’DA KO‘RISH ↗</a>
+    </section>
+
+    <footer class="hub-footer"><span class="hub-tip"><b>MASLAHAT</b><span id="hub-tip-text">O‘ynashdan oldin sozlash uchun o‘yin parametrlariga bosing.</span></span><div id="hub-footer-social" class="hub-footer-social" aria-label="O‘yin ijtimoiy tarmoqlari"></div><a href="/privacidade">MAXFIYLIK ↗</a><a href="/termos">SHARTLAR ↗</a><a href="/excluir-dados">MA’LUMOTLARNI O‘CHIRISH ↗</a><a href="/docs/">DOCS ↗</a><a href="/mapa">JONLI XARITA ↗</a></footer>
+  </div>
+
+  <AccountEntry />
+  <LoginPrompt />
+  <div id="hub-quick" class="hub-modal" hidden={initialWindow !== 'confirmar'}>
+    <div class="hub-modal-card" role="dialog" aria-modal="true" aria-labelledby="hub-quick-title">
+      <header><small>OXIRGI QADAM</small><h2 id="hub-quick-title">JANGGA TAYYORMISIZ?</h2><button id="hub-quick-close" type="button" aria-label="Yopish">ESC ✕</button></header>
+      <img id="hub-quick-map-img" src="/img/map-previews/praca_poderes.jpg" alt="">
+      <div id="hub-quick-summary"></div>
+      <button id="hub-quick-confirm" class="hub-cta" type="button">HOZIR O‘YNASH ▸</button>
+      <button id="hub-quick-change-map" type="button">BOSHQA XARITA ▸</button>
+    </div>
+  </div>
+
+  <div id="hub-map-modal" class="hub-modal" hidden={initialWindow !== 'mapas'}>
+    <div class="hub-modal-card hub-modal-wide" role="dialog" aria-modal="true" aria-labelledby="hub-map-title">
+      <header><small>ARENA</small><h2 id="hub-map-title">XARITANI TANLANG</h2><button id="hub-map-close" type="button" aria-label="Yopish">ESC ✕</button></header>
+      <div id="hub-map-filters" class="hub-modal-filters" role="group" aria-label="Xarita toifalari"></div>
+      <div id="hub-map-grid" class="hub-map-grid">
+        {initialWindow === 'mapas' && MAPAS.map((mapa) => <button type="button" data-map={mapa.id}><img src={`/img/map-previews/${mapa.id}.jpg`} alt="" width="320" height="180" /><span>{mapa.nome}</span></button>)}
+      </div>
+    </div>
+  </div>
+
+  <div id="hub-roster-modal" class="hub-modal" hidden={initialWindow !== 'personagens'}>
+    <div class="hub-modal-card hub-modal-wide" role="dialog" aria-modal="true" aria-labelledby="hub-roster-title">
+      <header><small>TARKIB</small><h2 id="hub-roster-title">TOMON VA PERSONAJ</h2><button id="hub-roster-close" type="button" aria-label="Yopish">ESC ✕</button></header>
+      <div id="hub-roster-lados" class="hub-roster-lados" role="tablist" aria-label="Tomonlar"></div>
+      <div id="hub-roster-factions" class="hub-modal-filters" role="group" aria-label="Toifalar"></div>
+      <div id="hub-roster-grid" class="hub-roster-grid"></div>
+      <p id="hub-roster-selected" class="hub-roster-selected" aria-live="polite"></p>
+      <!-- O‘YIN TARKIBI: har bir kartadagi ＋ kim kirishini belgilaydi; bu qator band o‘rinlarni sanaydi. -->
+      <div class="hub-roster-escalacao-row">
+        <p id="hub-roster-escalacao" aria-live="polite"></p>
+        <button id="hub-roster-clear" type="button" hidden>TARKIBNI TOZALASH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- O‘ng yuqori havolalar: saytning real yo‘llari (redizayn, 01-ekran). -->
+  <nav class="aaa-links" aria-label="O‘yin havolalari">
+    <a href="/comunidade/amigos">DO‘STLAR VA TAKLIFLAR ▸</a>
+    <a href="/ranking" target="_blank" rel="noopener">GLOBAL REYTING <span aria-hidden="true">↗</span></a>
+    <a href="/mapa">JANG XARITASI <span aria-hidden="true">↗</span></a>
+    <a href="/sobre" target="_blank" rel="noopener">HAQIDA <span aria-hidden="true">↗</span></a>
+  </nav>
+
+  <div class="cs-left">
+    <!-- logo olib tashlangan: fon rasmlarida (wall-1..4) o‘yin logosi allaqachon bor -->
+    <!-- roving tabindex navigatsiyasi: ↑↓ strelkalar harakatlantiradi, Enter/Space tasdiqlaydi (main.js). -->
+    <!-- Asosiy menyu ro‘yxati: data-act qiymatlari (sp/ctf/arena) o‘zgarishsiz qoladi (main.js). -->
+    <nav class="cs-menu aaa-nav" id="cs-menu" aria-label="Asosiy menyu">
+      <div class="cs-menu-label">// REJIMNI TANLANG</div>
+      <!-- KO‘P O‘YINCHILI to‘g‘ridan-to‘g‘ri ochiladi. YAKKA O‘YIN esa mahalliy rejimlarni ochadi. -->
+      <button class="cs-item cs-prime" data-act="mp" type="button"><span class="cs-tick">▸</span><span class="cs-prime-txt">KO‘P O‘YINCHILI<small>ONLAYN XONALAR · HAVOLA ORQALI TAKLIF QILING</small></span></button>
+      <button class="cs-item cs-prime" data-act="single-player" type="button"
+              aria-expanded="false" aria-controls="cs-modos"><span class="cs-tick">▸</span><span class="cs-prime-txt">YAKKA O‘YIN<small>BOTLARGA QARSHI · REJIMNI TANLANG</small></span></button>
+      <div class="cs-sub" id="cs-modos" hidden>
+        <button class="cs-item cs-sub-item" data-act="sp" type="button"><span class="cs-tick">▸</span>OLISHUV (MATA-MATA)</button>
+        <button class="cs-item cs-sub-item" data-act="ctf" type="button"><span class="cs-tick">▸</span>BAYROQNI EGALLASH</button>
+        <button class="cs-item cs-sub-item" data-act="arena" type="button"><span class="cs-tick">▸</span>TOMON ALMASHISH</button>
+      </div>
+      <button class="cs-item" data-act="ranking" type="button"><span class="cs-tick">▸</span>REYTING</button>
+      <button class="cs-item" data-act="sobre" type="button"><span class="cs-tick">▸</span>QANDAY O‘YNALADI</button>
+      <button class="cs-item" data-act="config" type="button"><span class="cs-tick">▸</span>SOZLAMALAR</button>
+      <button class="cs-item" data-act="feedback" type="button"><span class="cs-tick">▸</span>FIKR YUBORISH</button>
+      <button class="cs-item" data-act="apoie" type="button"><span class="cs-tick">▸</span>QO‘LLAB-QUVVATLASH</button>
+    </nav>
+    <!-- o‘yinchi kartasi: daraja/XP mahalliy statistikadan olinadi. Bosish profilni ochadi. -->
+    <!-- daraja/XP hozircha yashirin (main.js buzilmasligi uchun DOM da qoladi) -->
+  <!-- PASTKI PANEL (01-ekran): profil + qurol va xarita tanlovi ko‘zgulari.
+       Daraja/XP DOM da yashirin saqlanadi, chunki main.js ularga to‘g‘ridan-to‘g‘ri yozadi. -->
+  <div class="aaa-bottombar" id="menu-bottombar">
+    <button class="player-plate aaa-profile" id="player-plate" type="button" data-empty="1" title="Profilingizni ochish">
+      <span class="pp-avatar" id="pp-avatar">CS</span>
+      <span class="pp-info">
+        <span class="pp-nick" id="pp-nick">NIK YO‘Q</span>
+        <span class="pp-sub" id="pp-sub">PROFILNI TAHRIRLASH</span>
+        <span class="pp-level" id="pp-level" hidden>1-DARAJA</span>
+        <span class="xp-bar" hidden><i id="xp-fill"></i></span>
+        <span class="xp-num" id="xp-num" hidden>0 / 2.000 XP</span>
+      </span>
+    </button>
+    <button class="aaa-dd" id="mf-armas" type="button" title="O‘yin qurollarini tanlash">
+      <span class="label">QUROLLAR</span>
+      <span class="value" id="mf-armas-val">HAMMASI <span class="caret" aria-hidden="true">▼</span></span>
+    </button>
+    <button class="aaa-dd" id="mf-mapa" type="button" title="O‘yin xaritasini tanlash">
+      <span class="label">XARITA</span>
+      <span class="value" id="mf-mapa-val">- <span class="caret" aria-hidden="true">▼</span></span>
+    </button>
+  </div>
+    <div class="menu-footer">
+      <a href="/comunidade">DO‘STLAR VA PROFIL</a> ·
+        <a href="https://github.com/corosolto/client" target="_blank" rel="noopener">GitHub</a>
+        <a href="/docs/" target="_blank">Hujjatlar</a>
+        <a href="https://github.com/corosolto/client/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="/armas" target="_blank">Qurollar</a>
+        <a href="/personagens" target="_blank">Personajlar</a>
+        <a href="/mapas" target="_blank">Xaritalar</a>
+        <a href="/como-jogar" target="_blank">Qanday o‘ynaladi</a>
+        <a href="/changelog" target="_blank">Yangilanishlar</a>
+        <a href="/sobre" target="_blank">Haqida</a>
+        <a href="/privacidade" target="_blank">Maxfiylik</a>
+        <a href="/excluir-dados" target="_blank">Ma’lumotlarni o‘chirish</a>
+        <!-- FIKR-MULOHAZA pastki qismga tushirilgan: ichki panelni ochgani uchun <button> ishlatiladi. -->
+        <button type="button" id="mf-feedback" class="mf-link">Fikr-mulohaza</button>
+        <div class="mf-social">
+          {REDES_OFICIAIS.map(({ nome, url, icone }) => (
+            <a href={url} target="_blank" rel="noopener noreferrer" title={nome} aria-label={`Ahliddin 1.6 CS — ${nome}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={icone} fill-rule="evenodd"/></svg>
+            </a>
+          ))}
+          <a href={DISCORD_URL} target="_blank" rel="noopener" aria-label="Ahliddin 1.6 CS Discord">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.198.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+          </a>
+          <a href={TELEGRAM_URL} target="_blank" rel="noopener" aria-label="Ahliddin 1.6 CS Telegram">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          </a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label="GitHub’dagi kod">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          </a>
+        </div>
+      </div>
+    <span class="menu-version" id="mf-ver"></span>
+  </div>
+
+  <!-- SOZLASH PANELI — bitta panelda ikki QADAM (data-step): 1-qadam o‘yin, alohida qadam profil. -->
+  <div id="menu-setup" class="cs-setup" data-step={initialWindow === 'perfil' ? 'profile' : 'match'}>
+    <div class="cs-setup-head"><small id="setup-step">1-QADAM · O‘YIN</small><span id="setup-title">OLISHUV</span></div>
+
+    <!-- ---------- 1-QADAM: O‘YIN ---------- -->
+    <section class="setup-pane pane-match">
+      <!-- Xarita afishasi: katta rasm, nom va o‘yin ma’lumotlari (rejim · botlar · qurollar). -->
+      <div class="map-picker">
+        <button id="map-preview" type="button" aria-label="Xaritani to‘liq ekranda ko‘rish">
+          <img id="map-thumb" src="/img/map-previews/praca_poderes.jpg" alt="xarita ko‘rinishi">
+        </button>
+        <button id="map-mode" type="button" title="RAUNDLAR va BAYROQNI EGALLASH o‘rtasida almashish uchun bosing">RAUNDLAR</button>
+        <span id="map-dots" aria-hidden="true"></span>
+        <!-- Karusel strelkalari: ID lar va handler lar o‘zgarishsiz (main.js:806). -->
+        <div class="map-arrows">
+          <button id="map-prev" class="map-arrow" type="button" aria-label="oldingi xarita" title="Oldingi xarita">‹</button>
+          <button id="map-next" class="map-arrow" type="button" aria-label="keyingi xarita" title="Keyingi xarita">›</button>
+        </div>
+        <div class="map-side">
+          <span class="map-kicker">JANG MAYDONI</span>
+          <span id="map-name"> - </span>
+          <span id="map-meta"></span>
+        </div>
+        <button id="hub-map-change" class="hub-map-change" type="button">XARITANI ALMASHTIRISH ▸</button>
+      </div>
+      <div id="hub-sels" class="hub-sels" role="group" aria-label="O‘yin sozlamalari"></div>
+      <div class="hub-match-chips" role="group" aria-label="O‘yin sozlamalari">
+        <button id="hub-mode-rounds" type="button" aria-pressed="true" title="Olishuv rejimini tanlash"><strong>OLISHUV</strong><small>5 TADAN ENG YAXSHISI</small></button>
+        <button id="hub-mode-ctf" type="button" aria-pressed="false" title="Bayroqni egallash rejimini tanlash"><strong>BAYROQ</strong><small>3 TADAN ENG YAXSHISI</small></button>
+        <button id="hub-mode-arena" type="button" aria-pressed="false" title="Tomon almashish rejimini tanlash"><strong>TOMON ALMASHISH</strong><small>YIQILGAN TOMON O‘ZGARTIRADI</small></button>
+        <div class="match-opts">
+        <label class="map-label">QUROLLAR
+          <div class="dd" id="wpn-dd">
+            <button class="dd-btn" id="wpn-dd-btn" type="button"><span id="wpn-dd-label"></span><span class="dd-arrow">▾</span></button>
+            <div class="dd-list hidden" id="wpn-dd-list"></div>
+          </div>
+        </label>
+        <label class="map-label">JAMOANGIZ
+          <div class="dd" id="ally-dd">
+            <button class="dd-btn" id="ally-dd-btn" type="button"><span id="ally-dd-label"></span><span class="dd-arrow">▾</span></button>
+            <div class="dd-list hidden" id="ally-dd-list"></div>
+          </div>
+        </label>
+        <label class="map-label">DUSHMANLAR
+          <div class="dd" id="enemy-dd">
+            <button class="dd-btn" id="enemy-dd-btn" type="button"><span id="enemy-dd-label"></span><span class="dd-arrow">▾</span></button>
+            <div class="dd-list hidden" id="enemy-dd-list"></div>
+          </div>
+        </label>
+        <!-- Qiyinlik har bir bot uchun TASODIFIY (50% oddiy / 20% o‘rtacha / 20% yaxshi / 10% juda kuchli). -->
+        </div>
+        <button id="hub-rounds" type="button" title="Raundlar sonini o‘zgartirish"><small>RAUNDLAR</small><strong id="hub-rounds-value">5</strong></button>
+      </div>
+      <div class="cs-setup-actions">
+        <button id="btn-profile" class="btn btn-profile" type="button">
+          <span id="profile-name">NIK YO‘Q</span>
+        </button>
+        <div class="cs-setup-row">
+          <button id="setup-back" class="btn btn-back" type="button">◀ ORQAGA</button>
+          <button id="btn-jogar" class="btn btn-big">▶ O‘YNASH</button>
+        </div>
+      </div>
+      <!-- Do‘kon vitrinasi (public/js/treta-vitrine.js): O‘YNASH tugmasi ostida, do‘kon o‘chiq bo‘lsa yashirin. -->
+      <section id="treta-vitrine" class="treta-vitrine" aria-labelledby="treta-vitrine-titulo" hidden>
+        <header><h3 id="treta-vitrine-titulo">YANGI SKINLAR</h3><button id="treta-vitrine-teaser" class="treta-vitrine-teaser" type="button" tabindex="-1" aria-hidden="true"></button><button id="treta-vitrine-loja" type="button">DO‘KONNI KO‘RISH ▸</button></header>
+        <ul id="treta-vitrine-lista" class="treta-vitrine-lista"></ul>
+        <p id="treta-vitrine-aviso" class="treta-vitrine-aviso" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <!-- ---------- ALOHIDA QADAM: PROFIL ---------- -->
+    <section class="setup-pane pane-profile">
+      <div class="profile-card">
+        <div class="pc-title">LIBOSDAGI ISM</div>
+        <label class="map-label" for="nick-input">NIKINGIZ
+          <input id="nick-input" maxlength="32" placeholder="masalan: AWP ustasi" autocomplete="off">
+        </label>
+        <div class="map-label">IJTIMOIY TARMOQLAR (IXTIYORIY)
+          <div id="social-list"></div>
+          <button id="social-add" class="btn-ghost" type="button">+ IJTIMOIY TARMOQ</button>
+        </div>
+        <div id="avatar-row" class="hidden">
+          <button id="avatar-btn" class="btn-ghost">+ PROFIL RASMI</button>
+          <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+          <span id="avatar-note"></span>
+        </div>
+        <div id="profile-preferences" class="profile-preferences"></div>
+        <button id="profile-feedback" class="btn-ghost" type="button">FIKR YUBORISH ▸</button>
+        <p class="pc-note">Killfeed da aynan shu ism ko‘rinadi. Ehtiyotkorlik bilan tanlang — o‘yin ommaviy.</p>
+      </div>
+      <div class="cs-setup-actions">
+        <button id="profile-back" class="btn btn-back" type="button">◀ ORQAGA</button>
+        <p id="profile-save-note" role="status" aria-live="polite" class="pc-note profile-save-note"></p>
+        <button id="profile-ok" class="btn btn-big" type="button">SAQLANDI</button>
+      </div>
+    </section>
+  </div>
+  <!-- eski tugmalar (main.js hamon murojaat qiladi; yuqoridagi CS menyusi orqali boshqariladi) -->
+  <div class="side-actions hidden">
+    <button id="btn-ranking" class="btn btn-side">REYTING</button>
+    <button id="btn-howto" class="btn btn-side">QANDAY O‘YNALADI</button>
+    <button id="btn-settings" class="btn btn-side">SOZLAMALAR</button>
+  </div>
+  <aside id="pwa-install" class="pwa-install" hidden aria-label="Veb-beta o‘rnatish">
+    <button id="pwa-install-action" type="button">QANDAY QO‘SHILADI</button>
+    <p id="pwa-install-help" role="status" aria-live="polite" hidden></p>
+  </aside>
+</div>
+
+<TretaDialogs />
+
+<!-- To‘liq ekranli xarita tanlash oynasi — menyu karuseli bilan bir xil holatdan foydalanadi. -->
+<div id="map-screen" class="screen hidden">
+  <!-- Fon: sozlash oynasi devor qog‘ozi. <img> render uchun DOM da qoladi. -->
+  <div class="ms-bg"><img id="ms-bg-img" alt=""></div>
+  <div class="ms-scrim" aria-hidden="true"></div>
+  <!-- YUQORI QISM: tablar, tanlangan xarita tavsifi va o‘yin sozlamalari. -->
+  <div class="ms-topbar">
+    <!-- BIR qator, uch ustun: navigatsiya | xarita ma’lumoti | o‘yin sozlamalari -->
+    <header class="ms-head">
+      <div class="ms-nav">
+        <div class="ms-kicker">04 · XARITA TANLASH</div>
+        <div class="ms-tabs" id="ms-tabs" role="tablist" aria-label="Xarita toifalari">
+          <button class="ms-tab on" data-cat="TODOS" type="button" role="tab" aria-selected="true">BARCHASI</button>
+          <button class="ms-tab" data-cat="OFICIAIS" type="button" role="tab" aria-selected="false">RASMIY</button>
+          <button class="ms-tab" data-cat="COMUNIDADE" type="button" role="tab" aria-selected="false">HAMJAMIYAT</button>
+        </div>
+        <p id="ms-cat-desc" class="ms-cat-desc" aria-live="polite"></p>
+      </div>
+      <div class="ms-ficha">
+        <div class="ms-tagrow"><span class="ms-cat" id="ms-cat">ARENA</span><span class="ms-count" id="ms-count"></span><span class="ms-plays" id="ms-plays" hidden></span></div>
+        <h2 id="ms-name" class="ms-name"> - </h2>
+        <p id="ms-meta" class="ms-meta"></p>
+        <p id="ms-desc" class="ms-desc"></p>
+        <p id="ms-byline" class="ms-byline"></p>
+      </div>
+      <div id="ms-match-options" class="ms-match-options" aria-label="O‘yin sozlamalari">
+        <label><span>QUROLLAR</span>
+          <select id="ms-wpn-mode">
+            <option value="all">HAMMASI</option><option value="pistols">FAQAT TO‘PPONCHALAR</option>
+            <option value="knife">FAQAT PICHOQ</option><option value="awp">FAQAT AWP</option>
+          </select>
+        </label>
+        <label><span>JAMOANGIZ</span>
+          <!-- ataylab bo‘sh: main.js to‘ldiradi (0–7 bot; 0 = YAKKA) -->
+          <select id="ms-ally-bots"></select>
+        </label>
+        <label><span>DUSHMANLAR</span>
+          <!-- ataylab bo‘sh: main.js to‘ldiradi (1–8 bot) -->
+          <select id="ms-enemy-bots"></select>
+        </label>
+        <label><span>RAUNDLAR SONI</span>
+          <!-- ataylab bo‘sh: main.js to‘ldiradi (1–15 raund) -->
+          <select id="ms-rounds"></select>
+        </label>
+        <!-- ataylab bo‘sh: main.js to‘ldiradi va saralaydi -->
+        <label><span>QIYINLIK</span><select id="diff-select"></select></label>
+      </div>
+    </header>
+  </div>
+  <!-- ASOSIY QISM: faqat xaritalar ro‘yxati (vertikal aylantiriladi). -->
+  <div class="ms-body">
+    <div class="ms-carousel">
+      <button id="ms-prev" class="ms-arrow" type="button" aria-label="Oldingi xarita">▲</button>
+      <div class="ms-viewport"><div class="ms-strip" id="ms-strip"></div></div>
+      <button id="ms-next" class="ms-arrow" type="button" aria-label="Keyingi xarita">▼</button>
+      <div class="ms-dashes" id="ms-dashes" aria-hidden="true"></div>
+    </div>
+  </div>
+  <!-- PASTKI QISM: chapda ORQAGA, o‘ngda DAVOM ETISH. -->
+  <div class="ms-foot">
+    <button id="ms-back" class="btn btn-back" type="button">◀ ORQAGA</button>
+    <div class="ms-actions">
+      <button id="ms-continue" class="btn btn-big" type="button"><span>DAVOM ETISH ▶</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Jamoa tanlash: o‘yinda ikkita doimiy tomon bor (E jamoasi va B jamoasi). -->
+<div id="team-select" class="screen hidden" data-step="side">
+  <header class="ts-head">
+    <small id="team-step">2-QADAM · JAMOANGIZ</small>
+    <h2 class="screen-title" id="team-title">JAMOANGIZNI TANLANG</h2>
+    <p class="ts-hint" id="team-hint">Har bir o‘yin E jamoasi va B jamoasi o‘rtasida bo‘ladi.</p>
+  </header>
+  <div class="team-row">
+    <button id="btn-team-e" class="team-card team-e">
+      <img class="team-crest" src={brasaoE} alt="">
+      <span class="team-art" aria-hidden="true"></span>
+      <span class="team-plate">
+        <span class="team-name">E JAMOASI</span>
+        <span class="team-slogan">"Jang shu yerda boshlanadi."</span>
+      </span>
+      <span class="team-chars" aria-hidden="true"></span>
+      <span class="team-desc">E jamoasini tanlang va keyin personajingizni sozlang.</span>
+      <span class="team-cta" aria-hidden="true"></span>
+    </button>
+    <button id="btn-team-b" class="team-card team-b">
+      <img class="team-crest" src={brasaoB} alt="">
+      <span class="team-art" aria-hidden="true"></span>
+      <span class="team-plate">
+        <span class="team-name">B JAMOASI</span>
+        <span class="team-slogan">"Raqib tomon kuchli kelmoqda."</span>
+      </span>
+      <span class="team-chars" aria-hidden="true"></span>
+      <span class="team-desc">B jamoasini tanlang va keyin personajingizni sozlang.</span>
+      <span class="team-cta" aria-hidden="true"></span>
+    </button>
+  </div>
+  <button id="team-back" class="btn btn-back">◀ ORQAGA</button>
+</div>
+
+<!-- Personaj tanlash: ma’lumot + 3D ko‘rinish ikki ustun, barcha personajlar pastki lentada. -->
+<div id="char-select" class="screen hidden">
+  <header class="ts-head">
+    <small>3-QADAM · PERSONAJ</small>
+    <h2 class="screen-title">PERSONAJINGIZNI TANLANG</h2>
+  </header>
+  <div class="char-stage">
+    <div class="char-filmstrip">
+      <button id="strip-up" class="strip-arrow" type="button" aria-label="oldingi personaj">‹</button>
+      <div id="char-list" class="char-list" role="listbox" aria-label="Personajlar"></div>
+      <button id="strip-down" class="strip-arrow" type="button" aria-label="keyingi personaj">›</button>
+    </div>
+    <div class="char-sheet">
+      <div class="char-sheet-body" tabindex="0" role="region" aria-labelledby="char-info-name">
+      <div id="char-faction-tag" class="char-faction-tag"> - </div>
+      <div class="char-info-head">
+        <img id="char-select-portrait" class="pv-compact-portrait" width="38" height="38" alt="" hidden>
+        <div id="char-info-name"> - </div>
+        <span id="char-rarity" class="rarity">ODDIY</span>
+        <span id="char-select-equipment" class="pv-compact-equipment" hidden></span>
+      </div>
+      <div id="char-info-blurb"> - </div>
+      <div class="char-spec">
+        <small>MUTAXASSISLIK</small>
+        <b id="char-spec-name"> - </b>
+        <p id="char-spec-desc"> - </p>
+      </div>
+      <div class="char-attrs-block">
+        <small>XUSUSIYATLAR</small>
+        <div id="char-attrs"></div>
+      </div>
+      </div>
+      <button id="char-confirm" class="btn btn-big">PERSONAJNI TANLASH</button>
+    </div>
+    <span id="char-preview-return" hidden></span>
+    <div class="char-preview-box">
+      <canvas id="char-preview" width="640" height="640"></canvas>
+      <div id="char-preview-placeholder" aria-hidden="true" hidden></div>
+      <img id="char-preview-static" class="hidden" alt="">
+      <video id="char-preview-video" class="hidden" muted loop playsinline></video>
+      <div class="pv-equipment"><span id="char-preview-skin" hidden></span><span id="char-preview-weapon" hidden></span></div>
+      <div class="pv-hints"><span>SURISH · AYLANTIRISH</span><span>AYLANTIRISH · YAQINLASHTIRISH</span></div>
+      {EMOTES_ENABLED && (
+      <div class="pv-emotes" id="pv-emotes">
+        <button id="pv-emote-abrir" class="pv-emote-btn pv-emote-abrir" type="button">RAQSGA TUSHISH</button>
+      </div>
+      )}
+    </div>
+  </div>
+  <button id="char-back" class="btn btn-back">◀ ORQAGA</button>
+</div>
+
+<!-- Sozlamalar — toifalar bo‘yicha tablar. Input ID lari o‘zgarmaydi (main.js bog‘lanishi saqlanadi). -->
+<div id="settings-panel" class:list={['screen',{hidden:!directSettings}]} data-active-tab="video">
+  <div class="panel settings-wrap">
+    <div class="set-head">
+      <h2>SOZLAMALAR</h2>
+      <button id="settings-close" class="set-close" type="button"><kbd>ESC</kbd> YOPISH</button>
+    </div>
+    <div class="set-tabs" role="tablist" aria-label="Sozlamalar bo‘limlari">
+      <button class="set-tab active" data-tab="video" role="tab" aria-selected="true">VIDEO</button>
+      <button class="set-tab" data-tab="audio" role="tab" aria-selected="false">OVOZ</button>
+      <button class="set-tab" data-tab="gameplay" role="tab" aria-selected="false">O‘YIN JARAYONI</button>
+      <button class="set-tab" data-tab="controls" role="tab" aria-selected="false">BOSHQARUV</button>
+    </div>
+    <div class="set-cols">
+      <div class="set-list" role="tabpanel">
+      <label class="set-row" data-section="video">GRAFIKA SIFATI
+        <select id="set-quality">
+          <option value="low">Past (tez)</option>
+          <option value="med" selected>O‘rtacha</option>
+          <option value="high">Yuqori (oltin standart)</option>
+        </select>
+      </label>
+      <!-- Sozlanadigan otish chaqnashi (BUG-174). -->
+      <label class="set-row" data-section="video">OTISH CHAQNASHI
+        <select id="set-fxflash">
+          <option value="normal" selected>Oddiy</option>
+          <option value="reduzido">Kamaytirilgan</option>
+          <option value="minimo">Minimal</option>
+        </select>
+      </label>
+      <label class="set-row" data-section="controls">SICHQONCHA SEZGIRLIGI
+        <span class="set-range"><input id="set-sens" type="range" min="0.2" max="3" step="0.1" value="1"><b id="set-sens-val">1.0</b></span>
+      </label>
+      <label class="set-row set-row-toque" data-section="controls">SENSOR SEZGIRLIGI
+        <span class="set-range"><input id="set-sens-toque" type="range" min="0.4" max="2.5" step="0.1" value="1"><b id="set-sens-toque-val">1.0</b></span>
+      </label>
+      <label class="set-row" data-section="controls">VERTIKAL O‘QNI TESKARI QILISH
+        <span class="set-toggle"><input id="set-invert-y" type="checkbox"><b>YONIQ</b><i>O‘CHIQ</i></span>
+      </label>
+      <label class="set-row" data-section="audio">UMUMIY OVOZ BALANDLIGI
+        <span class="set-range"><input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.7"><b id="set-vol-val">70%</b></span>
+      </label>
+      <label class="set-row" data-section="audio">MEME OVOZLARI
+        <span class="set-toggle"><input id="set-speech" type="checkbox" checked><b>YONIQ</b><i>O‘CHIQ</i></span>
+      </label>
+      <label class="set-row set-extra" data-section="gameplay">TIL
+        <select id="set-lang">
+          <option value="auto" selected>Avtomatik (mamlakat)</option>
+          <option value="pt">O‘zbekcha / Portugalcha</option>
+          <option value="en">Inglizcha</option>
+        </select>
+      </label>
+      <label class="set-row set-extra" data-section="gameplay">NISHON RANGI
+        <select id="set-xhair">
+          <option value="#4fe8e0">Havorang (asosiy)</option>
+          <option value="#46e08a">Yashil</option>
+          <option value="#ffc93f">Sariq</option>
+          <option value="#ff4d4d">Qizil</option>
+          <option value="#ff5cf0">Pushti (Magenta)</option>
+          <option value="#e9f1f3">Oq</option>
+        </select>
+      </label>
+      <label class="set-row set-extra" data-section="gameplay">KAMERA
+        <select id="set-camera">
+          <option value="first">1-shaxs</option>
+          <option value="third">3-shaxs</option>
+          <option value="shoulder">Yelka orqasidan</option>
+        </select>
+      </label>
+      <label class="set-row set-extra" data-section="gameplay">BOTLARNI O‘QITISHGA YORDAM BERISH
+        <span class="set-toggle"><input id="set-training" type="checkbox"><b>YONIQ</b><i>O‘CHIQ</i></span>
+      </label>
+      <p class="set-note">“Yuqori” soya va tumanni yoqadi. Kuchsiz kompyuterda “Past” ni tanlang.</p>
+      </div>
+      <aside class="set-preview-wrap" aria-hidden="true">
+        <div class="set-preview"></div>
+        <div class="set-preview-caption">KO‘RINISH · ZENING TEMIR-TERSAK MAYDONI · YUQORI</div>
+      </aside>
+    </div>
+    <div class="set-actions">
+      <button id="settings-restore" class="set-secondary" type="button">ASL HOLIGA QAYTARISH</button>
+      <div>
+        <button id="settings-apply" class="set-apply" type="button"><span>QO‘LLASH</span></button>
+        <button id="settings-back" class="set-save" type="button"><span>SAQLASH</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reyting (mahalliy + serverda yoqilgan bo‘lsa global) -->
+<!-- MULTIPLAYER (to‘liq ekran): chap ustun — server, kirish usuli va xona yaratish; o‘ng ustun — ochiq xonalar. -->
+<div id="mp-panel" class="screen hidden">
+  <div class="mp-shell">
+    <header class="mp-head">
+      <div class="mp-head-txt">
+        <div class="mp-kicker">// ONLAYN JANG</div>
+        <h2 class="mp-title">KO‘P O‘YINCHILI</h2>
+      </div>
+      <div id="mp-estado" class="mp-estado" data-s="off" role="status">···</div>
+      <button id="mp-back" class="btn btn-back" type="button">◀ ORQAGA</button>
+    </header>
+
+    <div class="mp-grid">
+      <aside class="mp-lado">
+        <section class="mp-bloco">
+          <div class="mp-titulo">SERVER <span class="mp-dica">eng past pingli server siz uchun</span></div>
+          <div id="mp-nos" class="mp-nos" role="radiogroup" aria-label="Server hududi"></div>
+        </section>
+
+        <section class="mp-bloco">
+          <div class="mp-titulo">JANGGA KIRISH</div>
+          <button id="mp-quick" class="btn btn-big mp-quick" type="button">▶ TEZKOR O‘YIN</button>
+          <!-- SHAXSIY XONA YARATISH: parolsiz xona yaratadi (taklif kodi kalit bo‘ladi) -->
+          <button id="mp-amigos" class="btn btn-big mp-amigos" type="button">SHAXSIY XONA YARATISH</button>
+          <!-- haqiqiy forma: Enter bosilganda kiradi -->
+          <form id="mp-convite-form" class="mp-convite">
+            <input id="mp-convite-in" type="text" maxlength="11" placeholder="BR-7K3M"
+                   autocomplete="off" spellcheck="false" aria-label="Taklif kodi (HUDUD-KOD)" />
+            <button class="btn" type="submit">KIRISH</button>
+          </form>
+          <p class="mp-dica2">Taklif oldingizmi? Kodni shu yerga qo‘ying.</p>
+        </section>
+
+        <details class="mp-bloco mp-criar">
+          <summary class="mp-titulo">QO‘SHIMCHA SOZLAMALAR · XONA YARATISH</summary>
+          <div class="mp-form">
+            <label>NOMI <input id="mp-nome" type="text" maxlength="24" placeholder="MENING XONAM" /></label>
+            <label>XARITALAR
+              <select id="mp-rotacao">
+                <option value="todos">BARCHASI (har o‘yinda tasodifiy)</option>
+                <option value="oficiais">FAQAT RASMIY</option>
+                <option value="comunidade">FAQAT HAMJAMIYAT</option>
+                <option value="escolher">QO‘LDA TANLASH</option>
+              </select>
+            </label>
+            <div id="mp-mapas" class="mp-mapas" hidden>
+              <div class="mp-mapas-topo">
+                <span id="mp-mapas-conta" class="mp-mapas-conta">kamida bitta xaritani belgilang</span>
+                <span class="mp-mapas-acoes">
+                  <button id="mp-mapas-todos" class="mp-mini" type="button">BARCHASINI BELGILASH</button>
+                  <button id="mp-mapas-limpar" class="mp-mini" type="button">TOZALASH</button>
+                </span>
+              </div>
+              <div id="mp-mapas-grade" class="mp-mapas-grade" role="group" aria-label="Xonada almashadigan xaritalar"></div>
+            </div>
+            <p class="mp-dica2 mp-lados-fixos">Har bir xona E JAMOASI × B JAMOASI. Kirganingizda jamoani tanlang.</p>
+            <label>REJIM
+              <select id="mp-modo"><option value="rounds">OLISHUV</option><option value="ctf">BAYROQNI EGALLASH</option></select>
+            </label>
+            <label>HAR BIR JAMOADAGI O‘YINCHILAR
+              <!-- POST /rooms dagi teamSize: yetishmagan joyni botlar to‘ldiradi; 1 = botlarsiz 1v1. -->
+              <select id="mp-teamsize" aria-label="Har bir jamoadagi o‘yinchilar (botlar to‘ldiradi)">
+                <option value="1">1 - BOTLARSIZ 1v1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5 (asosiy)</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+              </select>
+            </label>
+            <label class="mp-check"><input id="mp-privada" type="checkbox" /> SHAXSIY XONA (faqat parol bilan)</label>
+            <label id="mp-senha-wrap" hidden>PAROL <input id="mp-senha" type="text" maxlength="32" /></label>
+            <button id="mp-criar" class="btn" type="button">YARATISH VA KIRISH</button>
+          </div>
+        </details>
+      </aside>
+
+      <main class="mp-corpo">
+        <div class="mp-titulo">OCHIQ XONALAR <button id="mp-atualizar" class="mp-mini" type="button">YANGILASH</button></div>
+        <div id="mp-salas" class="mp-salas" aria-live="polite"></div>
+        <div id="mp-erro" class="mp-erro" hidden></div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- "XONA YARATILDI" modali: taklif kodini nusxalash, ulashish va xonaga kirish. -->
+<div id="mp-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="mp-modal-title">
+  <div class="mp-modal-card">
+    <div class="mp-modal-kicker">// ONLAYN JANG</div>
+    <h2 id="mp-modal-title">XONA YARATILDI</h2>
+    <div id="mp-modal-convite" class="mp-modal-convite" title="Xonangiz kodi">BR-XXXX</div>
+    <p id="mp-modal-lot" class="mp-modal-lot"></p>
+    <div class="mp-modal-copy">
+      <button id="mp-modal-copiar-codigo" class="btn" type="button">KODNI NUSXALASH</button>
+      <button id="mp-modal-copiar-link" class="btn" type="button">HAVOLANI NUSXALASH</button>
+      <button id="mp-modal-compartilhar" class="btn" type="button">ULASHISH</button>
+      <!-- havolani to‘g‘ridan-to‘g‘ri WhatsApp orqali yuborish -->
+      <a id="mp-modal-zap" class="btn mp-modal-zap" href="https://wa.me/" target="_blank" rel="noopener">WHATSAPP ORQALI YUBORISH</a>
+    </div>
+    <button id="mp-modal-entrar" class="btn btn-big" type="button">▶ XONAGA KIRISH</button>
+    <p class="mp-modal-nota">ESC yoki tashqariga bosish faqat bu oynani yopadi — xona ro‘yxatda qoladi.</p>
+  </div>
+</div>
+
+<div id="ranking-panel" class="screen hidden">
+  <div class="panel center-panel">
+    <h2>REYTING</h2>
+    <div id="rank-local" class="rank-stats"></div>
+    <div id="rank-global"></div>
+    <p class="rank-note">Mahalliy statistikangiz <strong>shu brauzerda</strong> saqlanadi.
+      Global reytingda turli profillar o‘rtasidagi tasdiqlangan multiplayer yo‘q qilishlari qo‘shimcha bir ball beradi.</p>
+    <button id="ranking-back" class="btn">ORQAGA</button>
+  </div>
+</div>
+
+<!-- Fikr-mulohaza: email va rozilik majburiy (migration 013). -->
+<div id="feedback-panel" class="screen hidden">
+  <div class="panel center-panel">
+    <h2>FIKR-MULOHAZA</h2>
+    <p class="fb-note">Nima yoqdi, nima ishlamadi, nima yetishmayapti — yozing. To‘g‘ridan-to‘g‘ri o‘yin muallifiga boradi.</p>
+    <textarea id="fb-msg" maxlength="2000" rows="5" placeholder="fikr-mulohazangizni shu yerga yozing…"></textarea>
+    <input id="fb-email" type="email" maxlength="254" autocomplete="email" placeholder="email manzilingiz">
+    <label class="fb-consent"><input type="checkbox" id="fb-news">
+      <span>O‘yin yangiliklarini email orqali olishga roziman</span></label>
+    <p id="fb-status" class="fb-status" aria-live="polite"></p>
+    <button id="fb-send" class="btn">YUBORISH</button>
+    <button id="fb-back" class="btn">ORQAGA</button>
+  </div>
+</div>
+
+<!-- Loyihani qo‘llab-quvvatlash: foydalanuvchi mahalliy yoki xalqaro usulni tanlashi mumkin. -->
+<div id="support-panel" class="screen hidden">
+  <div class="panel center-panel support-panel">
+    <h2>O‘YINNI QO‘LLAB-QUVVATLASH</h2>
+    <p class="fb-note">Ahliddin 1.6 CS hali alpha bosqichida. Agar g‘oya sizga yoqsa, har qanday yordam server, domen va kelajakdagi yaxshilanishlarga ko‘mak beradi.</p>
+    <div class="support-choice" role="group" aria-label="Hududingizni tanlang">
+      <button id="support-br" class="btn support-region" type="button" aria-pressed="true">🇺🇿 MAHALLIY</button>
+      <button id="support-intl" class="btn support-region" type="button" aria-pressed="false">🌐 XALQARO</button>
+    </div>
+    <p id="support-region-note" class="support-note"></p>
+    <a id="support-link" class="btn support-primary" href="/apoie" target="_blank" rel="noopener">QO‘LLAB-QUVVATLASH SAHIFASINI OCHISH</a>
+    <button id="support-back" class="btn" type="button">ORQAGA</button>
+  </div>
+</div>
+
+<!-- How to play -->
+<div id="howto-panel" class="screen hidden">
+  <div class="panel center-panel">
+    <h2>QANDAY O‘YNALADI</h2>
+    <div class="howto-grid howto-keys">
+      <span>W A S D</span><span>Harakatlanish</span>
+      <span>SICHQONCHA</span><span>Nishonga olish</span>
+      <span>SHIFT</span><span>Yugurish</span>
+      <span>CTRL yoki C</span><span>Cho‘kkalash (nishon barqarorroq)</span>
+      <span>SPACE</span><span>Sakrash</span>
+      <span>CHAP TUGMA</span><span>Otish</span>
+      <span>O‘NG TUGMA</span><span>Optik nishon (AWP)</span>
+      <span>R</span><span>Qayta o‘qlash</span>
+      <span>I</span><span>Qurolni ko‘rish / skin</span>
+      <span>1 / 2 / 3</span><span>AWP / To‘pponcha / Pichoq</span>
+      <span>G‘ILDIRAK</span><span>Keyingi / oldingi qurol</span>
+      <span>Z / X / V</span><span>Ovozli buyruqlar (radio)</span>
+      <span>M</span><span>Jamoani almashtirish</span>
+      <span>TAB</span><span>Hisob jadvali</span>
+      <span>ESC</span><span>Pauza</span>
+    </div>
+    <!-- SENSORLI versiya (CSS orqali faqat mobilda ko‘rinadi). -->
+    <p class="howto-touch-note">Telefon uchun veb-beta: ekranni gorizontal ushlang. Qurilma va brauzer unumdorlikka ta’sir qiladi.</p>
+    <div class="howto-grid howto-touch">
+      <span>Chap joystik</span><span>Harakatlanish</span>
+      <span>O‘ng joystik</span><span>Qarash / nishon</span>
+      <span>Joystik markazi</span><span>Otish (markazini bosing)</span>
+      <span>◎ tugmasi</span><span>Optik nishon (AWP)</span>
+      <span>↻ tugmasi</span><span>Qayta o‘qlash</span>
+      <span>⌄ tugmasi</span><span>Cho‘kkalash</span>
+      <span>Pastki panel</span><span>Qurol / granata almashtirish</span>
+      <span>OLISH</span><span>Yerdan qurol olish</span>
+      <span>II tugmasi</span><span>Pauza</span>
+    </div>
+    <!-- Har bir rejim formati game.js:76 va game.js:104-108 raqamlari bilan mos bo‘lishi kerak. -->
+    <p><b>OLISHUV</b> (qayta tirilish bilan): sukut bo‘yicha har bir raund 1:39 davom etadi; eng ko‘p yo‘q qilgan jamoa raundni yutadi. Sukut bo‘yicha 3 ta raund yutgan g‘olib (5 tadan eng yaxshisi); limitni xaritalar ekranida tanlash mumkin.</p>
+    <p><b>BAYROQ</b> da raund taymeri yo‘q: jamoa xaritadagi bayroq maqsadiga yetsa yoki barcha bayroqlarni bir vaqtning o‘zida egallasa raund tugaydi. Sukut bo‘yicha 3 tadan eng yaxshisi; menyuda raundlar sonini o‘zgartirish mumkin. O‘yin limiti 8 daqiqa bo‘lib, HUD da faqat oxirgi daqiqada ko‘rinadi.</p>
+    <button id="howto-back" class="btn">ORQAGA</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hud-actions">
+    <button id="hud-speech" title="Ovozlarni (memelarni) yoqish/o‘chirish">🔊</button>
+    <button id="hud-record" type="button" title="O‘yinimni yozib olish" aria-label="O‘yinimni yozib olish">●</button>
+    <!-- SVG sozlamalar belgisi -->
+    <button id="hud-settings" title="Sozlamalar" aria-label="Sozlamalar"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.6 0h2.8l.35 2.05 1.35.78 1.9-.83 1.4 2.42-1.55 1.37v1.56l1.55 1.37-1.4 2.42-1.9-.83-1.35.78L9.4 16H6.6l-.35-2.05-1.35-.78-1.9.83-1.4-2.42 1.55-1.37V8.65L1.6 7.28 3 4.86l1.9.83 1.35-.78zM10.6 8a2.6 2.6 0 1 0-5.2 0 2.6 2.6 0 0 0 5.2 0z"/></svg></button>
+  </div>
+  <canvas id="radar" width="150" height="150"></canvas>
+  <div id="radio-log"></div>
+  <div id="radio-menu" class="hidden"></div>
+  <div id="emote-wheel" class="hidden"></div>
+  <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+  <div id="dmg-numbers"></div>
+  <div id="scope-overlay">
+    <div class="scope-circle"></div>
+    <div class="scope-line h"></div>
+    <div class="scope-line v"></div>
+  </div>
+  <div id="damage-vignette"></div>
+  <div id="dmg-dir"></div>
+  <div id="mk-banner"></div>
+  <div id="kill-streak" class="hidden" role="status" aria-live="polite" aria-atomic="true">
+    <span class="ks-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="kill-streak-count">0</span><span class="ks-label">KETMA-KETLIK</span>
+  </div>
+  <div id="prot-badge" class="hidden"><svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M7 .6 12.3 2.9v4.2c0 3.1-2.2 5.6-5.3 6.3-3.1-.7-5.3-3.2-5.3-6.3V2.9z"/></svg> HIMOYALANGAN <span id="prot-count">3</span>s</div>
+  <div id="hud-top">
+    <!-- Qisqartma o‘rniga gerb (ekran o‘quvchi uchun qisqartma DOM da qoladi). -->
+    <div id="score-e" class="team-score ts-p">
+      <i class="ts-crest" id="crest-e" aria-hidden="true"></i><span class="so-leitor" id="sigla-e">E</span><b>0</b>
+    </div>
+    <div id="hud-mid">
+      <div id="round-time">1:39</div>
+      <!-- Yutilgan raundlar soni (yonidagi o‘ldirishlar sonidan farq qiladi). -->
+      <div id="rounds-row">1-RAUND · CHAP 0 × 0 O‘NG</div>
+    </div>
+    <div id="score-b" class="team-score ts-b">
+      <i class="ts-crest" id="crest-b" aria-hidden="true"></i><span class="so-leitor" id="sigla-b">B</span><b>0</b>
+    </div>
+  </div>
+  <div id="ctf-hud" class="hidden"></div>
+  <div id="killfeed"></div>
+  <div id="hud-bottom-left">
+    <div id="hp-row"><span id="hp-num">100</span><span id="armor-hud" class="hidden" aria-label="Zirh"><i class="armor-ico" aria-hidden="true"></i><span id="armor-num">0</span><i class="helmet-ico" aria-hidden="true"></i></span></div>
+    <div id="hp-bar"><div id="hp-fill"></div></div>
+    <!-- O‘yinchining shaxsiy yo‘q qilishlari (BUG-144). -->
+    <div id="kill-counter"><span id="kill-count">0</span><span class="kc-label">YO‘Q QILISH</span></div>
+  </div>
+  <div id="weapon-hud" class="hidden" aria-label="Qurollar va vositalar"></div>
+  <div id="hud-bottom-right">
+    <img id="ammo-weapon-art" src="/img/weapons/awp.webp" alt="">
+    <div id="ammo"><span id="ammo-mag">5</span><span class="ammo-sep">/</span><span id="ammo-reserve">25</span></div>
+    <div id="ammo-bars" aria-hidden="true"></div>
+    <div id="weapon-name">AWP "HAL QILUVCHI"</div>
+    <div id="smoke-count" title="Tutun (4 tugmasi)  ·  Granata (5 tugmasi)">💨 5   🧨 1</div>
+    <div id="reload-note" class="hidden">QAYTA O‘QLANMOQDA…</div>
+  </div>
+  <div id="hud-shortcuts"><span>Z/X/V RADIO</span><span>TAB JADVAL</span><span>M JAMOA ALMASHISH</span><span>B SOTIB OLISH</span><span>,/. O‘Q</span><span>N KAMERA · SHIFT+N YELKA</span><span>ALT+SICHQONCHA ORBITA</span><span id="hud-atalho-chat" hidden><button type="button" id="hud-chat-sala" data-entrada-propria>Y XONA</button><button type="button" id="hud-chat-time" data-entrada-propria>U JAMOA</button></span></div>
+  <div id="round-banner" class="hidden"><div id="banner-title"></div><div class="banner-rule"></div><div id="banner-sub"></div></div>
+  <div id="lock-hint" class="hidden">
+    <div class="lh-title"><svg viewBox="0 0 12 17" width="13" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6 0a6 6 0 0 1 6 6v5a6 6 0 0 1-12 0V6a6 6 0 0 1 6-6zm.9 3.2h-1.8v3.1h1.8z"/></svg> NISHONNI YOQISH UCHUN BOSING</div>
+    <div class="lh-sub">Agar brauzer bloklasa, yana bosing. Iframe/ko‘rish oynasida bo‘lsa, alohida tabda oching.</div>
+  </div>
+  <div id="pickup-hint" class="hidden"></div>
+  <div id="respawn-overlay" class="hidden">
+    <div class="rip"><svg viewBox="0 0 14 13" width="34" height="32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 .8C4 .8 1.8 3 1.8 5.9c0 1.6.8 3 2 3.8v2.5h1.5v-1.6h1.1v1.6h1.2v-1.6h1.1v1.6h1.5V9.7c1.2-.8 2-2.2 2-3.8C13.2 3 11 .8 7 .8zM4.9 7.5c-.8 0-1.5-.6-1.5-1.4s.7-1.4 1.5-1.4 1.5.6 1.5 1.4-.6 1.4-1.5 1.4zM9.1 7.5c-.8 0-1.5-.6-1.5-1.4s.7-1.4 1.5-1.4 1.5.6 1.5 1.4-.7 1.4-1.5 1.4z"/></svg> YO‘Q QILINDINGIZ</div>
+    <div>Qayta tirilish: <span id="respawn-count">3</span>s…</div>
+    <div class="rip-sub">Jang hozircha sizsiz davom etmoqda.</div>
+  </div>
+  <!-- HISOB JADVALI: ikki jamoa ustuni yonma-yon (K/M/CAP.). -->
+  <div id="scoreboard" class="hidden">
+    <div class="sb-center">
+      <h3>Ahliddin 1.6 CS - HISOB JADVALI</h3>
+      <!-- Har bir jamoa uchun bitta ustun; #sb-cols ni JS to‘ldiradi. -->
+      <div class="sb-cols" id="sb-cols"></div>
+    </div>
+    <div class="sb-foot"><span><b>TAB</b> KO‘RISH UCHUN USHLAB TURING</span><span><b>O‘NG TUGMA</b> KURSORNI YOQISH</span></div>
+  </div>
+</div>
+
+<div id="mp-identity-toast" class="mp-identity-card" role="status" aria-live="polite" hidden>
+  <img class="mp-identity-portrait" alt="" width="64" height="64" hidden>
+  <span class="mp-identity-copy"><small>MULTIPLAYERDAGI PERSONAJINGIZ</small><strong></strong><span></span><em class="mp-identity-aviso" hidden></em></span>
+</div>
+
+<!-- XONA CHATI (#686, docs/chat-de-sala.md). Sof HTML: Astro ifodalarisiz. -->
+<section id="chat-sala" data-entrada-propria hidden aria-label="Xona chati">
+  <div id="chat-cabecalho">
+    <span id="chat-titulo">CHAT</span>
+    <span id="chat-nao-lidas" hidden>0</span>
+    <button type="button" id="chat-ocultar" aria-pressed="false">YASHIRISH</button>
+    <button type="button" id="chat-bloqueados">BLOKLANGANLAR</button>
+    <button type="button" id="chat-fechar">YOPISH</button>
+  </div>
+  <ol id="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-busy="false" aria-hidden="false" tabindex="-1"></ol>
+  <div id="chat-acoes" role="group" aria-label="Xabar amallari" hidden>
+    <bdi id="chat-acoes-quem" dir="auto"></bdi>
+    <button type="button" id="chat-bloquear">BLOKLASH</button>
+    <button type="button" id="chat-denunciar">SHIKOYAT QILISH</button>
+    <button type="button" id="chat-acoes-cancelar">BEKOR QILISH</button>
+  </div>
+  <form id="chat-motivos" hidden>
+    <fieldset id="chat-motivos-lista"><legend>SHIKOYAT SABABI</legend></fieldset>
+    <!-- saqlash muddati haqida ogohlantirish (docs/chat-de-sala.md §9) -->
+    <p id="chat-motivos-aviso">Shikoyat qilinganda, xabar va anonim identifikator moderatsiya uchun 90 kun saqlanadi.</p>
+    <button type="submit" id="chat-motivos-enviar">YUBORISH</button>
+    <button type="button" id="chat-motivos-cancelar">BEKOR QILISH</button>
+  </form>
+  <div id="chat-lista-bloqueados" role="group" aria-label="Bloklanganlar" hidden>
+    <ul id="chat-lista-bloqueados-ul"></ul>
+    <button type="button" id="chat-lista-fechar">YOPISH</button>
+  </div>
+  <label id="chat-regras">
+    <input id="chat-regras-aceite" type="checkbox" form="chat-form" required>
+    <span class="chat-regras-copy"><a class="chat-regras-link" href="/regras-de-uso" target="_blank" rel="noopener">Foydalanish qoidalari</a>ni o‘qidim va roziman: ta’qib, nafrat, tahdid, spam va shaxsiy ma’lumotlar taqiqlanadi.</span>
+  </label>
+  <form id="chat-form" autocomplete="off">
+    <button type="button" id="chat-canal" aria-label="Kanal">XONA</button>
+    <label class="so-leitor" for="chat-entrada">Xabar</label>
+    <input id="chat-entrada" type="text" maxlength="640" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false">
+    <span id="chat-contador" aria-hidden="true">0/160</span>
+    <button type="submit" id="chat-enviar">YUBORISH</button>
+  </form>
+  <div id="chat-aviso" role="status" aria-live="polite"></div>
+  <button type="button" id="chat-bloquear-tambem" hidden>Bloklash ham kerakmi?</button>
+</section>
+<button type="button" id="chat-toque" data-entrada-propria hidden aria-label="Xona chati">CHAT</button>
+
+<!-- Pauza ekrani — shaffof fon, ortida o‘yin ko‘rinib turadi. -->
+<div id="pause-menu" class="screen hidden">
+  <h2 class="screen-title">PAUZA</h2>
+  <div id="mp-identity-pause" class="mp-identity-card" aria-label="Server tayinlagan personaj" hidden>
+    <img class="mp-identity-portrait" alt="" width="64" height="64" hidden>
+    <span class="mp-identity-copy"><small>MULTIPLAYERDAGI PERSONAJINGIZ</small><strong></strong><span></span><em class="mp-identity-aviso" hidden></em></span>
+  </div>
+  <div class="pause-actions panel">
+    <div id="mp-personagem-acoes" class="mp-personagem-acoes" hidden>
+      <button id="mp-personagem-ir" class="btn" type="button">BOSHQA TOMONGA O‘TISH</button>
+      <button id="mp-personagem-outro" class="btn" type="button">BOSHQASINI TANLASH</button>
+    </div>
+    <button id="btn-resume" class="btn btn-big">DAVOM ETISH</button>
+    <button id="btn-pause-settings" class="btn">SOZLAMALAR</button>
+    <button id="btn-pause-controls" class="btn">BOSHQARUV</button>
+    <button id="btn-pause-community" class="btn">DO‘STLAR VA TAKLIFLAR</button>
+    <button id="btn-restart" class="btn">O‘YINNI QAYTA BOSHLASH</button>
+    <button id="btn-quit" class="btn">MENYUGA CHIQISH</button>
+  </div>
+  <!-- Tugma <kbd> belgisi sifatida chiziladi -->
+  <div class="footnote"><kbd>ESC</kbd> DAVOM ETISH</div>
+</div>
+
+<!-- O‘yin yakuni — natija, hisob va o‘yinchi ko‘rsatkichlari uchta alohida blokda. #match-stats ni JS yozadi. -->
+<!-- NATIJA: chapda ma’lumot, o‘ngda tanlangan personaj rasmi. -->
+<div id="match-end" class="screen hidden">
+  <div class="me-wrap">
+    <div class="me-col">
+      <div class="me-verdict">
+        <h1 id="match-title">G‘ALABA</h1>
+        <p id="match-sub" class="big"></p>
+      </div>
+      <div id="match-stats"></div>
+      <div class="me-actions">
+        <button id="btn-again" class="btn btn-big btn-cta">QAYTA O‘YNASH</button>
+        <button id="btn-share-match" class="btn" type="button">ULASHISH</button>
+        <p id="match-next" class="hidden">KEYINGI XARITA YUKLANMOQDA…</p>
+        <button id="btn-menu" class="btn">MENYUGA QAYTISH</button>
+      </div>
+    </div>
+    <!-- game.js `--me-art` ni g‘alaba yoki mag‘lubiyat rasmi bilan yangilaydi. -->
+    <div class="me-hero" id="me-hero" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div id="game-container"></div>
+<aside id="gameplay-recorder" class="gameplay-recorder" hidden aria-live="polite">
+  <strong id="gameplay-recorder-status">YOZIB OLISH</strong>
+  <span id="gameplay-recorder-detail">Shu tabni tanlang va tab ovozini yoqing.</span>
+  <button id="gameplay-recorder-stop" type="button">TO‘XTATISH VA SAQLASH</button>
+  <a id="gameplay-recorder-preview" hidden target="_blank" rel="noopener">YOZUVNI KO‘RISH</a>
+  <label id="gameplay-recorder-consent" hidden><input id="gameplay-recorder-consent-input" type="checkbox" /> Ushbu yozuvni Ahliddin 1.6 CS kliplari tekshiruviga yuborishga ruxsat beraman.</label>
+  <button id="gameplay-recorder-submit" type="button" hidden>YOZUVNI TEKSHIRUVGA YUBORISH</button>
+</aside>
+<div id="rotate-prompt" aria-hidden="true"><span class="rot-ico">📱</span><span>O‘ynash uchun telefonni gorizontal aylantiring</span></div>
+
+<!-- Sessiyaning operatsion signallari (FPS, yuklanish xatolari); faqat yig‘ish -->
+<script is:inline>
+  window.__CS_LANG_READY__ = new Promise((resolve) => window.addEventListener('cs-lang-ready', resolve, { once: true }));
+</script>
+<script type="module" src={`/js/pwa-install.js?v=${PWA_REV}`} data-pwa-rev={PWA_REV} is:inline></script>
+<script type="module" src={`/js/ops.js?v=${V}-${JS_REV}`} is:inline></script>
+<script type="module" src={`/js/site-links.js?v=${V}-${JS_REV}`} is:inline></script>
+<script type="module" src={`/js/main.js?v=${V}-${JS_REV}`} is:inline onload="window.__CS_MAIN_LOADED=1" onerror="window.__CS_MAIN_FAILED=1;window.__CS_BOOT_SRC=this.src"></script>
+<script type="module" src={`/js/gameplay-recorder.js?v=${V}-${JS_REV}`} is:inline></script>
+</body>
+</html>

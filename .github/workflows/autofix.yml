@@ -1,0 +1,316 @@
+# autofix — o bot conserta o MECÂNICO e deixa o PR pronto. Ele NÃO mergeia.
+#
+# POR QUE EXISTE (medido em 21/08/2026, nos últimos 29 PRs): nenhum bot deste
+# repositório jamais commitou um conserto. O #405 ficou vermelho por
+# `DOCS1: documentação DESATUALIZADA`, cujo conserto é `npm run docs` mais um
+# commit — trabalho sem julgamento nenhum, que hoje ou espera um mantenedor ou
+# devolve o PR para o autor.
+#
+# A TRAVA: `scripts/ci/autofix_allowlist.py`. O bot só commita se TUDO que ele
+# mexeu for arquivo gerado. Encostou em qualquer outro caminho, aborta e comenta.
+# Sem essa lista, o primeiro conserto errado reescreve o mapa de um colaborador e
+# ninguém repara — e a confiança de todo mundo de fora vai junto.
+#
+# `pull_request_target` porque é o único gatilho que enxerga secret em PR de fork
+# (ver a régua WSEC1). O checkout é do MERGE do PR e roda apenas ferramentas do
+# repositório base sobre ele — nunca `npm run` de script vindo do fork.
+name: autofix
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  # A MAIN ANDANDO é o que desatualiza PR, não o PR se mexendo. Foram 9 `chore(release)`
+  # em 20 horas, e cada um reescreve README/STATUS/ARCH/docs — reabrindo conflito em TODO
+  # PR aberto ao mesmo tempo. Sem este gatilho o autofix só acorda quando o autor empurra,
+  # ou seja, nunca para quem está parado esperando revisão, que é justamente quem precisa.
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR a consertar
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: autofix-${{ github.event.pull_request.number || inputs.pr_number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # Varredura pós-release: descobre quem entrou em CONFLITO e dispara o autofix de cada um
+  # pelo `workflow_dispatch`, que é o caminho que enxerga secret. Barato — quem já está
+  # em dia sai no primeiro passo do autofix, sem clonar nada pesado.
+  varredura:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      # Leve (CL1): a varredura só fala com a API (`gh --repo`); não lê arquivo do repositório.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+      - name: Dispara o autofix de quem ficou para trás
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::CSBRASIL_BOT_TOKEN ausente — varredura não roda, e não reprova ninguém."
+            exit 0
+          fi
+          # Logo depois de um push na main o GitHub devolve `UNKNOWN` para quase todo PR:
+          # ele ainda está recalculando. Tratar UNKNOWN como conflito disparava o autofix em
+          # massa à toa — cada disparo vira merge da base + CI inteiro de novo. Espera o
+          # cálculo (até 3 × 30 s) antes de escolher quem dispara.
+          for tentativa in 1 2 3 4; do
+            gh pr list --repo "$REPO" --state open --base main \
+              --json number,mergeable,isDraft \
+              --jq '.[] | select(.isDraft | not) | "\(.number) \(.mergeable)"' > /tmp/estado.txt
+            grep -q ' UNKNOWN$' /tmp/estado.txt || break
+            [ "$tentativa" = 4 ] || sleep 30
+          done
+          # Só CONFLICTING. PR só atrasado (MERGEABLE) não precisa de merge da base, e o que
+          # continuou UNKNOWN depois da espera fica para o próximo push na main: disparar no
+          # escuro é o que gerava merge e CI inteiro à toa (13/10: 58 merges, 18% dos minutos).
+          awk '$2 == "CONFLICTING" { print $1 }' /tmp/estado.txt > /tmp/atrasados.txt
+          echo "PRs em conflito: $(wc -l < /tmp/atrasados.txt) · ainda UNKNOWN: $(grep -c ' UNKNOWN$' /tmp/estado.txt || true)"
+          while read -r pr; do
+            [ -n "$pr" ] || continue
+            echo "  → #$pr"
+            gh workflow run autofix.yml --repo "$REPO" -f pr_number="$pr" \
+              || echo "::warning::não deu para disparar o autofix do #$pr"
+          done < /tmp/atrasados.txt
+
+  autofix:
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Guard de identidade
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::CSBRASIL_BOT_TOKEN ausente — autofix não roda, e não reprova ninguém por isso."
+            echo "pular=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Dados do PR
+        if: env.pular != '1'
+        run: |
+          gh pr view "$PR_NUMBER" --repo "$REPO" \
+            --json headRefName,headRepository,headRepositoryOwner,maintainerCanModify > /tmp/pr.json
+          {
+            echo "HEAD_REF=$(jq -r .headRefName /tmp/pr.json)"
+            echo "HEAD_REPO=$(jq -r '.headRepositoryOwner.login + "/" + .headRepository.name' /tmp/pr.json)"
+            # `maintainerCanModify` é FALSE por definição quando o PR não vem de fork —
+            # a opção nem existe ali. Sem esta conta o bot nunca empurrava em PR de casa,
+            # que é justamente onde ele sempre pode (medido no #425).
+            echo "PODE_EDITAR=$(jq -r 'if (.headRepositoryOwner.login + "/" + .headRepository.name) == env.REPO then "true" else (.maintainerCanModify|tostring) end' /tmp/pr.json)"
+          } >> "$GITHUB_ENV"
+
+      # Checa o código do PR para poder REGERAR a doc a partir dele. Nada do fork é
+      # executado: os geradores abaixo são os do repositório base, restaurados logo
+      # depois do checkout.
+      - name: Checkout do PR
+        if: env.pular != '1'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ env.HEAD_REPO }}
+          ref: ${{ env.HEAD_REF }}
+          token: ${{ secrets.CSBRASIL_BOT_TOKEN }}
+          fetch-depth: 0
+          # Com blobs (CL2): o merge da main busca blob sob demanda e o servidor recusa.
+
+      - name: Traz a base e resolve conflito de arquivo gerado
+        if: env.pular != '1'
+        id: merge
+        run: |
+          git config user.name  "csbrasil-bot"
+          git config user.email "csbrasil-bot@users.noreply.github.com"
+          git remote add base "https://github.com/$REPO.git" 2>/dev/null || true
+          BASE="${{ github.event.pull_request.base.ref || 'main' }}"
+          git fetch base "$BASE"
+          # A trava é extraída AQUI, logo depois do fetch: mais adiante o `FETCH_HEAD` já
+          # pode ter sido sobrescrito, e o `git show` falhava com "exists on disk, but not
+          # in FETCH_HEAD" (medido no #397). Vem da BASE porque um PR que reescrevesse o
+          # allowlist liberaria a si mesmo.
+          git show "base/$BASE:scripts/ci/autofix_allowlist.py" > /tmp/allowlist-base.py \
+            || git show FETCH_HEAD:scripts/ci/autofix_allowlist.py > /tmp/allowlist-base.py
+          # A BASE SÓ SOBE PARA O PR QUANDO FAZ FALTA (13/10). O bot trazia a main para todo
+          # PR atrasado, mesmo sem conflito: 58 merges num dia, 18% dos minutos de CI, e cada
+          # merge reinicia o CI inteiro do PR.
+          # Sem conflito, o merge fica SÓ LOCAL e o `mesclou` não acende: os geradores abaixo
+          # rodam na árvore MESCLADA, que é a que o CI testa (refs/pull/N/merge). Se eles
+          # mudarem algo, a trava acende `commitar` e sobem merge + regeneração. Os geradores
+          # rodam em modo PR: contagem volátil defasada não muda nada, então não traz a main.
+          # Se os geradores não mudarem nada, o merge morre com o runner e o PR fica como está.
+          # A mensagem vai EXPLÍCITA: `--no-edit` usa a mensagem automática do git, que não
+          # leva `Agent:` nem `Signed-off-by` — e aí o dco reprova o commit do bot (#406).
+          if git merge --no-edit -m "Merge base branch (autofix)" \
+                       -m "Agent: csbrasil-bot (autofix)" \
+                       -m "Signed-off-by: csbrasil-bot <csbrasil-bot@users.noreply.github.com>" FETCH_HEAD; then
+            echo "Sem conflito com a base: merge só local; sobe apenas se a regeneração mudar algo."
+            exit 0
+          fi
+          git diff --name-only --diff-filter=U > /tmp/conflitos.txt
+          echo "conflitos:"; cat /tmp/conflitos.txt
+          # `package.json` é PROIBIDO no allowlist, e com razão: o bot não pode
+          # sobrescrever manifesto em bloco. Só que ele conflita em TODO release —
+          # a main bumpa `version`, o PR acrescentou um script — e era o ÚNICO
+          # arquivo fora da lista em sete PRs travados ao mesmo tempo (24/09), com
+          # o autofix recusando cada um a cada disparo. O resolvedor abaixo trata
+          # exatamente essa forma (versão da base + união de scripts) e RECUSA
+          # qualquer outra: dependência mexida, script comum divergente, agregador
+          # que perderia token. Recusar devolve ao caminho de hoje, nada afrouxa.
+          # Vem da BASE pelo mesmo motivo do allowlist: PR que reescrevesse o
+          # resolvedor liberaria a si mesmo.
+          if grep -qx 'package.json' /tmp/conflitos.txt; then
+            git show "base/$BASE:scripts/ci/autofix_package_json.py" > /tmp/pkg-base.py \
+              || git show FETCH_HEAD:scripts/ci/autofix_package_json.py > /tmp/pkg-base.py
+            # A régua se prova antes de medir, como o dco_check e o agente_check já
+            # fazem no ci.yml. Selftest vermelho => nem tenta resolver, cai no
+            # caminho de hoje (allowlist reprova, bot devolve para gente).
+            if python3 /tmp/pkg-base.py --selftest && python3 /tmp/pkg-base.py; then
+              git add package.json
+              grep -vx 'package.json' /tmp/conflitos.txt > /tmp/conflitos-sem-pkg.txt || true
+              mv /tmp/conflitos-sem-pkg.txt /tmp/conflitos.txt
+            fi
+          fi
+          if ! python3 /tmp/allowlist-base.py --caminhos < /tmp/conflitos.txt; then
+            git merge --abort
+            echo "humano=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Só gerado: fica o da BASE, e os geradores re-derivam logo abaixo.
+          xargs -a /tmp/conflitos.txt -r git checkout --theirs --
+          xargs -a /tmp/conflitos.txt -r git add --
+          git commit --no-edit -m "Merge base branch (generated-file conflicts resolved by autofix)" \
+                     -m "Agent: csbrasil-bot (autofix)" \
+                     -m "Signed-off-by: csbrasil-bot <csbrasil-bot@users.noreply.github.com>"
+          echo "mesclou=1" >> "$GITHUB_OUTPUT"
+
+      # As ferramentas que vão rodar têm de ser as da BASE, nunca as do fork — senão
+      # um PR malicioso reescreve o gerador e o bot executa o que ele mandou.
+      # EXCEÇÃO (25/08, medida no #399): PR de BRANCH DA MESMA CASA mantém as
+      # ferramentas E o package.json do PR. Restaurar os da base aqui regenerava a doc
+      # com a contagem de scripts da MAIN (124) sobre uma árvore que tem os do PR (186)
+      # — o commit do autofix deixava o branch vermelho no próprio docs:check, em loop.
+      # A proteção anti-fork não se aplica: quem abre PR de branch da casa já tem write
+      # no repo e pode editar este workflow diretamente.
+      # O MESMO LOOP no fork (22/09, #610): aqui o package.json da base continuava valendo
+      # NA HORA DE GERAR, então o gen-docs escrevia 242 scripts numa árvore com 243 e o bot
+      # commitava o número errado por cima do certo — DOCS1 vermelho para sempre, e o autor
+      # do fork sem como consertar, porque quem regenera é o bot. O manifesto do fork volta
+      # ao seu lugar DEPOIS da instalação e ANTES dos geradores (passo abaixo): quem instala
+      # dependência continua sendo o manifesto da BASE, e quem é MEDIDO passa a ser o do PR.
+      - name: Restaura as ferramentas da base (somente fork)
+        if: env.pular != '1' && env.HEAD_REPO != env.REPO
+        run: |
+          git fetch base "${{ github.event.pull_request.base.ref || 'main' }}"
+          # O lock vem JUNTO com o package.json: `npm ci` exige que os dois batam, e
+          # restaurar só um deles quebra a instalação (medido em 22/08, 2 de 10 runs).
+          git checkout FETCH_HEAD -- tools/ scripts/ package.json package-lock.json
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: env.pular != '1'
+        with: { node-version: 22 }
+      - name: Instala dependências
+        if: env.pular != '1'
+        # `npm ci` morre se lock e manifesto divergirem; aqui a instalação é meio para
+        # rodar o gerador, não o alvo da medição, então cair para `install` é aceitável.
+        run: npm ci --ignore-scripts || npm install --ignore-scripts --no-audit --no-fund
+
+      # RESOLVE CONFLITO DE ARQUIVO GERADO. Todo `chore(release)` na main reescreve
+      # README, STATUS, ARCH e docs/, e reabre conflito em TODO PR aberto ao mesmo
+      # tempo — medido em 21/08: o alpha.173 sozinho pôs quatro PRs em CONFLICTING, e
+      # os nove arquivos do #400 eram gerados, nenhum de código. Resolver isso à mão é
+      # trabalho de Sísifo: o release seguinte desfaz.
+      #
+      # A trava é a MESMA do resto do autofix. Sobrou UM conflito fora da lista, o bot
+      # aborta o merge e devolve para gente — conflito de código é julgamento, e
+      # julgamento não é dele.
+      - name: Comenta quando o conflito é de gente
+        if: env.pular != '1' && steps.merge.outputs.humano == '1'
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
+            "🤖 **autofix**: the base branch advanced and a conflict affects source code. Human review is required. The run log lists the conflicting files. Run \`git merge origin/${{ github.event.pull_request.base.ref || 'main' }}\` and resolve the conflict."
+
+      # O manifesto do fork volta antes de gerar: o que a doc afirma é o que a ÁRVORE tem.
+      # Seguro porque a instalação já aconteceu (com o lock da base) e os dois geradores
+      # importam só builtin de node — nada de package.json do fork chega a ser executado.
+      # O MESMO VALE para o insumo que o gen-docs LÊ dentro de tools/ (10/10, #805): o
+      # passo acima traz o `tools/eval/invariants.mjs` da base junto com os geradores, mas
+      # é dele que sai a contagem de linhas e de ids do bloco `invariantes` — o bot media
+      # o da BASE (2.405 linhas), commitava por cima do número do PR (2.401) e o DOCS1
+      # reprovava o próprio conserto, em loop. O arquivo não é executado, só lido:
+      # devolvê-lo ao estado do PR não abre porta de fork nenhuma.
+      - name: Devolve o manifesto e o insumo medido do PR antes de gerar (somente fork)
+        if: env.pular != '1' && env.HEAD_REPO != env.REPO && steps.merge.outputs.humano != '1'
+        run: git checkout HEAD -- package.json package-lock.json tools/eval/invariants.mjs
+
+      - name: Conserta o mecânico
+        if: env.pular != '1' && steps.merge.outputs.humano != '1'
+        run: |
+          node tools/gen-docs.mjs   || echo "::warning::gen-docs falhou"
+          node tools/gen-arch.mjs   || echo "::warning::gen-arch falhou"
+
+      # As ferramentas foram restauradas da base só para rodar; o que volta ao PR é
+      # apenas o resultado delas. (O manifesto já voltou no passo anterior aos geradores.)
+      - name: Devolve as ferramentas ao estado do PR
+        if: env.pular != '1' && env.HEAD_REPO != env.REPO && steps.merge.outputs.humano != '1'
+        run: git checkout HEAD -- tools/ scripts/
+
+      - name: A trava — só arquivo gerado pode virar commit
+        if: env.pular != '1' && steps.merge.outputs.humano != '1'
+        id: trava
+        run: |
+          git status --porcelain > /tmp/mexidos.txt
+          if [ ! -s /tmp/mexidos.txt ]; then
+            echo "nada=1" >> "$GITHUB_OUTPUT"
+            echo "PR já está em dia — nada a consertar."
+            exit 0
+          fi
+          if ! python3 scripts/ci/autofix_allowlist.py < /tmp/mexidos.txt > /tmp/permitidos.txt; then
+            cat /tmp/permitidos.txt
+            echo "bloqueado=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "commitar=1" >> "$GITHUB_OUTPUT"
+
+      - name: Comenta quando a trava bloqueia
+        if: env.pular != '1' && steps.trava.outputs.bloqueado == '1'
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
+            "🤖 **autofix**: the proposed fix changed a file outside the allowlist, so **no commit was created**. Run \`npm run docs && node tools/gen-arch.mjs\` and review the changes."
+
+      - name: Empurra o conserto
+        if: env.pular != '1' && (steps.trava.outputs.commitar == '1' || steps.merge.outputs.mesclou == '1') && env.PODE_EDITAR == 'true'
+        run: |
+          git config user.name  "csbrasil-bot"
+          git config user.email "csbrasil-bot@users.noreply.github.com"
+          if [ -s /tmp/permitidos.txt ]; then
+            xargs -a /tmp/permitidos.txt -r git add --
+          fi
+          git diff --cached --quiet || git commit -m "chore(docs): regenerate derived blocks (autofix)" \
+                     -m "Generated by autofix: generated files only, verified against the allowlist." \
+                     -m "Agent: csbrasil-bot (autofix)" \
+                     -m "Signed-off-by: csbrasil-bot <csbrasil-bot@users.noreply.github.com>"
+          git push origin "HEAD:$HEAD_REF"
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
+            "🤖 **autofix**: regenerated the derived blocks and pushed the commit. Review the updated PR checks."
+
+      # Fork com "allow edits by maintainers" desligado: o bot não tem como empurrar.
+      # Comentar o comando é melhor que um vermelho que o autor não entende.
+      - name: Sem permissão de push — comenta o comando
+        if: env.pular != '1' && (steps.trava.outputs.commitar == '1' || steps.merge.outputs.mesclou == '1') && env.PODE_EDITAR != 'true'
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
+            "🤖 **autofix**: a mechanical fix is available, but *allow edits by maintainers* is disabled for this PR. Run \`npm run docs && node tools/gen-arch.mjs\` and commit the result, or enable maintainer edits."

@@ -1,0 +1,137 @@
+---
+// /sobre - a página institucional, e a ÚNICA dona do nó VideoGame.
+//
+// O QUE ESTAVA ERRADO: esta página e a home emitiam, cada uma, um JSON-LD
+// `VideoGame` com a MESMA `url` e SEM `@id`. Dois nós idênticos e anônimos
+// apontando pra mesma URL é exatamente o caso que confunde a deduplicação dos
+// crawlers: eles não sabem se é uma entidade ou duas.
+// AGORA: o nó canônico do jogo mora na HOME (a url do jogo é `/`), com `@id`
+// estável (`GAME_ID`), e esta página só REFERENCIA esse @id, sem redeclarar
+// nada. Uma entidade, um dono.
+//
+// A FAQ também tinha número errado ("18 personagens" num parágrafo e "8" na
+// lista); os números agora saem de src/data/jogo.ts, copiado do código do jogo.
+import Layout from '../layouts/Layout.astro';
+import pkg from '../../package.json';
+import { ARMAS, MAPAS, PERSONAGENS, GRUPOS } from '../data/jogo';
+import { BRAND_FULL, BRAND_ALT, DESC_LONG, GAME_ID, abs, RANKING_DESCRIPTION_PT } from '../lib/site';
+
+const jsonld = [
+  {
+    '@type': 'AboutPage',
+    '@id': abs('/sobre') + '#about',
+    url: abs('/sobre'),
+    name: `Sobre o ${BRAND_FULL}`,
+    description: DESC_LONG,
+    mainEntity: { '@id': GAME_ID },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: 'Sobre', item: abs('/sobre') },
+    ],
+  },
+];
+---
+{/* A meta description NÃO é a DESC_LONG: ela tem 261 caracteres, e o snippet
+    do Google fica em torno de 155-160 - o resto é cortado e não ajuda ninguém.
+    A DESC_LONG continua sendo a `description` do nó AboutPage no JSON-LD, onde
+    tamanho não é problema e detalhe é bem-vindo. */}
+<Layout
+  title={`Sobre - FPS grátis de navegador estilo CS 1.6 | ${BRAND_FULL}`}
+  description={`O que é o ${BRAND_FULL}: FPS gratuito de navegador estilo CS 1.6, satírico e brasileiro, com ${PERSONAGENS.length} personagens, ${MAPAS.length} mapas e ${ARMAS.length} armas. Beta web com controles de toque.`}
+  jsonld={jsonld}
+  h1="Arena sniper estilo CS 1.6, versão Brasil"
+  kicker="Sobre o jogo"
+  heroImg="/img/map-previews/praca_poderes.jpg"
+  heroPos="52%">
+  <Fragment slot="sub">
+    Time E × Time B numa Brasília fictícia e satírica: urna gigante quebrada no meio da
+    arena, boteco, pastel, acampamento e o Congresso no horizonte. {PERSONAGENS.length} personagens
+    em {GRUPOS.length} grupos de catálogo, {MAPAS.length} mapas, {ARMAS.length} armas, bots,
+    rounds, CTF, headshots e multikills estilo Unreal Tournament.
+  </Fragment>
+
+  {/* A ARTE DE ANÚNCIO SAIU DAQUI. O que estava no topo era a `og-image.png` -
+      343 KB de cartão de compartilhamento, feito para aparecer no WhatsApp e no
+      X, não dentro da página. No lugar entram as arenas de verdade: mesma
+      função (mostrar o jogo), informação real, e cada miniatura leva à página
+      que a descreve. */}
+  <div class="galeria">
+    {MAPAS.map(m => (
+      <a class="fig" href="/mapas" aria-label={`Arena ${m.nome}`}>
+        <img src={`/img/map-previews/${m.id}.jpg`} width="640" height="640" loading="lazy"
+             decoding="async" alt={`Vista aérea da arena ${m.nome}`}>
+        {/* miniatura de 178 px não comporta "Loja H (Estacionamento)": o
+            parêntese é o que sobra, então ele sai aqui em vez de virar "…". */}
+        <span class="fig-tag">{m.nome.replace(/\s*\(.*\)\s*$/, '')}</span>
+      </a>
+    ))}
+  </div>
+
+  <div class="cta-row">
+    <a class="btn-cta" href="/">▶ Jogar agora - grátis</a>
+    <a class="btn-cta btn-2" href="/como-jogar">Como jogar</a>
+  </div>
+  <p style="font-size:12px;color:var(--bone-dim);margin-top:10px">Roda no navegador de desktop e celular. No celular, use a tela na horizontal; o beta web tem controles de toque. Sem cadastro.</p>
+  <p style="font-size:12px;color:var(--bone-dim);margin-top:4px">Versão atual: {pkg.version}</p>
+
+  <div class="tstat" style="margin-top:26px">
+    <div><b>{PERSONAGENS.length}</b><span>personagens</span></div>
+    <div><b>{GRUPOS.length}</b><span>grupos no catálogo</span></div>
+    <div><b>{MAPAS.length}</b><span>mapas</span></div>
+    <div><b>{ARMAS.length}</b><span>armas</span></div>
+  </div>
+
+  <h2>O nome</h2>
+  <p>
+    O jogo se chama <strong>{BRAND_FULL}</strong>. Ele nasceu como
+    <strong> {BRAND_ALT}</strong> e muita gente ainda procura por esse nome - por isso o domínio
+    continua o mesmo e o nome antigo segue registrado como nome alternativo. É o mesmo jogo.
+  </p>
+
+  <h2>Perguntas frequentes</h2>
+  <details open><summary><strong>O que é {BRAND_FULL}?</strong></summary>
+    <p>Um jogo FPS gratuito que roda no navegador: arena de sniper estilo praca_poderes do CS 1.6,
+      ambientada numa Brasília fictícia e satírica, com dois times - Time E e Time B -, {GRUPOS.length} grupos no catálogo,{' '}
+      {PERSONAGENS.length} personagens originais, {MAPAS.length} mapas, {ARMAS.length} armas, bots,
+      sistema de rounds e Capture the Flag.</p></details>
+  <details><summary><strong>Preciso instalar ou pagar algo?</strong></summary>
+    <p>Não. É gratuito e roda no navegador, sem download nem cadastro. No celular, o beta web pode
+      ser adicionado à tela inicial pelo menu do navegador quando essa opção estiver disponível.</p></details>
+  <details><summary><strong>Funciona no celular?</strong></summary>
+    <p>Sim. O beta web tem controles de toque; jogue na horizontal. O desempenho varia conforme o
+      aparelho e o navegador.</p></details>
+  <details><summary><strong>Quais são os times e grupos do elenco?</strong></summary>
+    <p>As partidas usam Time E e Time B. {GRUPOS.map(g => g.nome).join(', ')} são grupos do catálogo, não times extras.</p></details>
+  <details><summary><strong>É um jogo oficial da Valve ou do Counter-Strike?</strong></summary>
+    <p>Não. É uma paródia independente feita por fãs, sem qualquer afiliação com a Valve.
+      Counter-Strike é marca da Valve Corporation.</p></details>
+  <details><summary><strong>O jogo tem lado político?</strong></summary>
+    <p>Não. É sátira leve distribuída igualmente para todos os lados - sem gore, sem ódio,
+      celebrando a cultura brasileira.</p></details>
+  <details><summary><strong>Tem ranking global?</strong></summary>
+    <p>{RANKING_DESCRIPTION_PT}</p></details>
+  <details><summary><strong>Dá pra jogar com outras pessoas?</strong></summary>
+    <p>Sim. O multiplayer está em beta. Abra MULTIPLAYER para entrar por JOGO RÁPIDO, escolher uma sala ou usar um convite. Você também pode criar uma sala pública ou privada.</p></details>
+
+  {/* LICENÇA: AGPL-3.0 desde 07/08/2026 (o degrau 3 do plans/08 rodou - LICENSE,
+      README, CONTRIBUTING, llms.txt e JSON-LD trocaram no MESMO commit).
+      Contribuições anteriores entraram sob MIT (compatível: seguem MIT dentro
+      do conjunto AGPL).
+
+      LINK DAS TAREFAS: apontava para `tree/main/docs/issues`, que dá 404 -
+      `docs/` inteiro nunca foi commitado e `docs/issues/` ainda por cima casava
+      com o padrão `issues/` do .gitignore da raiz. Enquanto as 15 issues não
+      estiverem abertas no GitHub, o link honesto é a própria aba de issues do
+      repositório: ela existe. Link quebrado é pior que link ausente. */}
+  <h2>Open source</h2>
+  <p>
+    Código aberto sob licença AGPL-3.0 (menos o pacote de áudio, que tem direitos incertos e fica fora
+    do repositório). Contribuições são bem-vindas:{' '}
+    <a href="https://github.com/corosolto/client" rel="noopener">github.com/corosolto/client</a>{' '}
+ - e as tarefas boas pra primeira contribuição ficam em
+    <a href="https://github.com/corosolto/client/issues" rel="noopener"> issues</a>.
+  </p>
+</Layout>

@@ -1,0 +1,84 @@
+# Portão de PR para a main e para a staging:
+#   package.json e public/js/version.js têm que CONCORDAR — a armadilha do ?v= está
+#   documentada no version.js ("correção que não chega ao usuário" por dias).
+#   O BUMP em si não é mais exigido do PR desde 08/08: o release.yml bumpa, taga e
+#   publica o GitHub Release sozinho a cada push na main. (Antes disso este portão
+#   exigia "versão diferente da main" — e reprovava mecanicamente toda vez que dois
+#   trabalhos paralelos pisavam na mesma versão, ex.: PR #91.)
+# Na staging desde 17/11/2026: o ruleset proposto exige `versao-bumpada` e `ratchet` nas
+# duas bases (docs/quality-gates.md), e check exigido que não roda trava o PR para sempre.
+name: pr-gates
+on:
+  pull_request:
+    branches: [main, staging]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+# Push novo no MESMO PR cancela o run velho: o veredito que vale é o da cabeça.
+# No lote da fila a chave é o ref dele, único por lote.
+concurrency:
+  group: pr-gates-${{ github.event.pull_request.number || github.event.merge_group.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  versao-bumpada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Leve (CL1): o passo lê dois arquivos, não a árvore com 536 MB de modelos.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            package.json
+            public/js/version.js
+          sparse-checkout-cone-mode: false
+      - name: package.json e version.js têm que concordar
+        run: |
+          HEAD=$(node -pe 'require("./package.json").version')
+          VJS=$(grep -o "VERSION = '[^']*'" public/js/version.js | cut -d"'" -f2)
+          echo "package.json=$HEAD  version.js=$VJS"
+          if [ "$VJS" != "$HEAD" ]; then
+            echo "::error::package.json ($HEAD) e public/js/version.js ($VJS) divergem — o ?v= do import map serve módulo velho quando isso acontece."
+            exit 1
+          fi
+
+  ratchet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # Leve (CL1): a régua lê o KNOWN-RED.json da base com `git show`, que busca o blob sob demanda.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      # No lote não há corpo de PR no evento: a justificativa vem dos PRs que o lote mescla.
+      - name: KNOWN-RED só cresce com justificativa
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          EVENTO: ${{ github.event_name }}
+          FILA_BASE: ${{ github.event.merge_group.base_sha }}
+          FILA_HEAD: ${{ github.event.merge_group.head_sha }}
+          FILA_REF: ${{ github.event.merge_group.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # O KNOWN-RED de referência é o da base do PR (main ou staging).
+          BASE="origin/${GITHUB_BASE_REF:-main}"
+          if [ "$EVENTO" = merge_group ]; then
+            [ -n "$FILA_BASE" ] && [ -n "$FILA_HEAD" ] || { echo "::error::lote sem base ou head"; exit 1; }
+            BASE="$FILA_BASE"
+            MERGES=$(git log --merges --format=%s "$FILA_BASE..$FILA_HEAD")
+            PRS=$( { echo "$MERGES" | sed -n 's/^Merge pull request #\([0-9]*\).*/\1/p'; echo "$FILA_REF" | sed -n 's/.*\/pr-\([0-9]*\)-.*/\1/p'; } | sort -u)
+            PR_BODY=""
+            for n in $PRS; do PR_BODY+="$(gh api "repos/$REPO/pulls/$n" --jq '.body // ""')"$'\n'; done
+            export PR_BODY
+          fi
+          node tools/eval/ratchet-check.mjs --base="$BASE"

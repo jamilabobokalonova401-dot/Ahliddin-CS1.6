@@ -1,0 +1,321 @@
+/* Treta Pop · 10 carreira e clã, 11 perfil. Só vale com <html data-ui="v3">: todo seletor começa em :root[data-ui="v3"] ou numa classe .tp-. */
+/* O perfil do community.js segue no DOM, escondido: ele é quem executa as ações (amizade, denúncia, compartilhar). */
+:root[data-ui="v3"] #social-content:has(>.tp-perfil)>:not(.tp-perfil){display:none}
+:root[data-ui="v3"] #hub-community:has(.tp-perfil),:root[data-ui="v3"] .community:has(.tp-perfil){max-width:none}
+/* o cartão já diz quem é: a saudação gigante do legado sai e a tela sobe */
+:root[data-ui="v3"] .community:has(.tp-perfil) #social-hello{display:none}
+:root[data-ui="v3"] .community:has(.tp-perfil) .social-heading{justify-content:flex-end;margin-bottom:0}
+
+:root[data-ui="v3"] .tp-perfil{container:tp-perfil/inline-size;display:flex;flex-direction:column;gap:16px;color:var(--tp-tinta-1);font:500 15px/1.3 var(--tp-ui);animation:tp-perfil-entra .35s var(--tp-ease-saida) both}
+@keyframes tp-perfil-entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+:root[data-ui="v3"] .tp-perfil h2,:root[data-ui="v3"] .tp-perfil h3,:root[data-ui="v3"] .tp-perfil p{margin:0;letter-spacing:.01em}
+:root[data-ui="v3"] .tp-perfil h3{font:400 24px/.92 var(--tp-display);text-transform:uppercase}
+/* .community button do legado tem borda, sombra e brilho no hover: aqui dentro quem manda é o kit */
+:root[data-ui="v3"] .tp-perfil button{min-height:0;box-shadow:none;filter:none}
+:root[data-ui="v3"] .tp-perfil .tp-btn{border:0;padding:0 16px;height:44px;border-radius:8px;background:var(--tp-elevado);color:var(--tp-tinta-1);
+  font:800 14px/1 var(--tp-ui);letter-spacing:.06em;text-transform:uppercase}
+:root[data-ui="v3"] .tp-perfil .tp-btn:active{transform:scale(calc(1 - .04 * var(--tp-mov)))}
+:root[data-ui="v3"] .tp-perfil .tp-btn--primario{clip-path:none;border-radius:8px;background:var(--tp-lima);color:var(--tp-lima-tinta);font:400 19px/1 var(--tp-display);letter-spacing:.02em}
+:root[data-ui="v3"] .tp-perfil .tp-btn--primario:hover{transform:scale(calc(1 + .03 * var(--tp-mov)))}
+:root[data-ui="v3"] .tp-perfil .tp-btn--primario:focus-visible{outline:2px solid var(--tp-tinta-1);outline-offset:3px;box-shadow:none}
+:root[data-ui="v3"] .tp-perfil .tp-btn[disabled]{opacity:.38}
+
+.tp-perfil__abas{align-self:flex-start;padding-bottom:2px}
+:root[data-ui="v3"] .tp-perfil .tp-aba{min-height:0;border:0;padding:0 0 8px;background:none;font:400 22px/1 var(--tp-display);color:var(--tp-tinta-2)}
+:root[data-ui="v3"] .tp-perfil .tp-aba[aria-selected="true"]{color:var(--tp-lima)}
+
+/* Faixa do visitante: convite fino no topo da tela, nunca um painel de login no lugar do perfil. */
+.tp-perfil__convite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;padding:12px 16px;border-radius:12px;
+  border:1px solid rgba(180,217,46,.35);background:color-mix(in srgb,var(--tp-lima) 10%,var(--tp-painel))}
+.tp-perfil__convite-texto{display:flex;flex-direction:column;gap:3px;min-width:0}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__convite-texto b{font:800 15px/1.2 var(--tp-ui)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__convite-texto span{font:600 14px/1.35 var(--tp-ui);color:var(--tp-tinta-2)}
+.tp-perfil__sem{align-items:flex-start}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__sem-jogar{height:48px;font-size:20px}
+
+:root[data-ui="v3"] .tp-perfil .tp-perfil__nota{font:700 13px/1.35 var(--tp-ui);color:var(--tp-tinta-3)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__vazio{font:600 15px/1.4 var(--tp-ui);color:var(--tp-tinta-3)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__aviso{min-height:1.2em;font:700 14px/1.3 var(--tp-ui);color:var(--tp-ganho)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__aviso:empty{display:none}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__link{padding:0;border:0;background:none;color:var(--tp-ambar);font:800 13px/1 var(--tp-ui);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.tp-perfil__cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.tp-perfil__linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__tag{padding:3px 7px;border-radius:4px;background:var(--tp-ganho);color:var(--tp-asfalto);font-size:13px;font-weight:800}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__handle{font:700 15px/1 var(--tp-ui);color:var(--tp-tinta-2)}
+.tp-perfil__presenca{display:inline-flex;align-items:center;gap:6px;font:700 14px/1 var(--tp-ui);color:var(--tp-tinta-3)}
+.tp-perfil__presenca::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--tp-elevado)}
+.tp-perfil__presenca[data-on="true"]{color:var(--tp-ganho)}
+.tp-perfil__presenca[data-on="true"]::before{background:var(--tp-ganho)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__nivel{font:700 15px/1 var(--tp-ui)}
+.tp-patente{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;color:var(--tp-asfalto);font:800 15px/1 var(--tp-ui);
+  background:linear-gradient(160deg,var(--tp-tinta-1),var(--tp-rar-comum))}
+.tp-patente[data-tier="bronze"],.tp-emblema[data-tier="bronze"]{background:linear-gradient(160deg,color-mix(in srgb,var(--tp-rar-lendario) 55%,var(--tp-tinta-1)),color-mix(in srgb,var(--tp-rar-lendario) 60%,var(--tp-asfalto)))}
+.tp-patente[data-tier="gold"],.tp-emblema[data-tier="gold"]{background:linear-gradient(160deg,var(--tp-ambar),color-mix(in srgb,var(--tp-ambar) 55%,var(--tp-asfalto)))}
+/* Patente + nível no topo: um botão só, metálico pela faixa, que abre a escada de patentes. */
+:root[data-ui="v3"] .tp-perfil .tp-patente-botao{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px 4px 4px;border-radius:10px;overflow:hidden;
+  border:1px solid var(--tp-borda-forte);background:rgba(9,7,4,.55);color:var(--tp-tinta-1);font:inherit;letter-spacing:0;text-transform:none;cursor:pointer;
+  transition:transform var(--tp-d-rapido) var(--tp-ease-saida)}
+:root[data-ui="v3"] .tp-perfil .tp-patente-botao .tp-patente{padding:9px 12px;border-radius:7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.25)}
+.tp-patente-botao::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 48%,transparent 62%);transform:translateX(-110%)}
+.tp-patente-botao:hover::after,.tp-patente-botao:focus-visible::after{transform:translateX(110%);transition:transform .7s var(--tp-ease-saida)}
+:root[data-ui="v3"] .tp-perfil .tp-patente-botao:hover{border-color:var(--tp-lima);transform:translateY(calc(-1px * var(--tp-mov)))}
+:root[data-ui="v3"] .tp-perfil .tp-patente-botao:focus-visible{outline:2px solid var(--tp-tinta-1);outline-offset:3px}
+.tp-patente-botao__seta{font:800 20px/1 var(--tp-ui);color:var(--tp-lima)}
+.tp-perfil__inicial{display:grid;place-items:center;background:var(--tp-elevado);color:var(--tp-tinta-2)}
+
+/* Tela 11: cartão público + vitrine/números + atividade, e a edição ao lado. */
+.tp-perfil__grade{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.tp-perfil__grade[data-dono]{grid-template-columns:minmax(0,1fr) 428px}
+.tp-perfil__principal{display:flex;flex-direction:column;gap:16px;min-width:0}
+.tp-perfil__cartao{position:relative;display:flex;flex-direction:column;gap:18px;min-height:330px;box-sizing:border-box;padding:28px 28px 24px;border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden;isolation:isolate;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--tp-ganho) 16%,var(--tp-asfalto)) 0%,color-mix(in srgb,var(--tp-ambar) 14%,var(--tp-asfalto)) 55%,var(--tp-fundo-2) 100%);box-shadow:0 28px 80px rgba(0,0,0,.26)}
+.tp-perfil__cartao::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(9,7,4,.9) 0%,rgba(9,7,4,.45) 60%,rgba(9,7,4,0) 100%)}
+.tp-perfil__arte{position:absolute;right:20px;top:-30px;z-index:-2;width:300px;height:450px;object-fit:cover;object-position:50% 12%;animation:tp-perfil-arte .45s var(--tp-ease-saida) both}
+@keyframes tp-perfil-arte{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.tp-perfil__id{display:flex;gap:22px;align-items:flex-start;margin-right:300px}
+.tp-perfil__avatar{flex:none;width:132px;height:132px;box-sizing:border-box;border-radius:18px;border:4px solid var(--tp-lima);object-fit:cover;font-size:64px}
+.tp-perfil__quem{display:flex;flex-direction:column;gap:8px;min-width:0}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__nick{font:400 64px/.92 var(--tp-display);text-transform:uppercase;overflow-wrap:anywhere}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__bio{max-width:560px;font:600 18px/1.35 var(--tp-ui)}
+.tp-perfil__redes{display:flex;flex-wrap:wrap;gap:8px;margin-right:300px}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__rede{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);color:var(--tp-tinta-1);font:700 14px/1 var(--tp-ui);text-decoration:none}
+.tp-perfil__acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-top:auto}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__acoes .tp-btn:not(.tp-btn--primario),:root[data-ui="v3"] .tp-perfil .tp-perfil__mais-botao{border:1px solid rgba(255,255,255,.3);background:rgba(9,7,4,.5)}
+.tp-perfil__selo{display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:8px;background:rgba(9,7,4,.5);color:var(--tp-ganho);font:800 14px/1 var(--tp-ui)}
+.tp-perfil__mais{position:relative}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__mais-botao{width:44px;padding:0;list-style:none;font-size:18px}
+.tp-perfil__mais-botao::-webkit-details-marker{display:none}
+.tp-perfil__mais-lista{position:absolute;right:0;bottom:calc(100% + 8px);z-index:3;display:flex;flex-direction:column;gap:6px;min-width:220px;padding:8px;
+  border-radius:10px;background:var(--tp-painel);border:1px solid var(--tp-borda-forte)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__mais-lista .tp-btn{justify-content:flex-start;background:var(--tp-elevado)}
+
+.tp-perfil__dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.tp-perfil__bloco{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;border-color:rgba(255,255,255,.09)}
+.tp-perfil__vitrine,.tp-perfil__trks,.tp-carreira__trks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tp-perfil__destaque{position:relative;height:172px;border-radius:10px;overflow:hidden;background:var(--tp-fundo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.tp-perfil__destaque img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.tp-perfil__destaque--personagem{background:linear-gradient(160deg,var(--tp-rar-lendario),color-mix(in srgb,var(--tp-rar-lendario) 45%,var(--tp-asfalto)))}
+.tp-perfil__destaque--mapa::after,.tp-perfil__destaque--personagem::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,7,4,0) 40%,rgba(9,7,4,.85))}
+.tp-perfil__destaque--medalha{border:1px solid rgba(180,217,46,.35)}
+.tp-perfil__destaque--vazio{border:1px dashed rgba(255,255,255,.18)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque-rotulo{position:relative;z-index:1;padding:0 8px;font-size:15px;line-height:1.05;text-align:center}
+.tp-perfil__destaque--personagem .tp-perfil__destaque-rotulo,.tp-perfil__destaque--mapa .tp-perfil__destaque-rotulo{position:absolute;left:8px;right:8px;bottom:8px;padding:0;text-align:left}
+/* Último personagem: retrato preso no topo (o rosto fica livre) e o texto numa faixa no rodapé, sobre um degradê escuro. */
+.tp-perfil__destaque--personagem img{object-position:50% 0}
+.tp-perfil__destaque--personagem::after{background:linear-gradient(180deg,rgba(9,7,4,0) 50%,rgba(9,7,4,.78) 72%,rgba(9,7,4,.95))}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque-faixa{position:absolute;left:0;right:0;bottom:0;z-index:1;display:flex;flex-direction:column;gap:4px;padding:8px 10px 10px;text-align:left}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque-mini{font-size:10px;line-height:1;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tp-tinta-2)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque-nome{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;line-height:1;color:var(--tp-tinta-1)}
+/* Selos de medalha: conquistada brilha em lima com aro âmbar; bloqueada fica apagada, com o anel mostrando o progresso. */
+.tp-medalha{--p:0;position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;color:var(--tp-tinta-3);
+  background:radial-gradient(circle,var(--tp-elevado) 0 58%,transparent 60%),conic-gradient(var(--tp-tinta-3) calc(var(--p) * 1turn),rgba(255,255,255,.1) 0)}
+.tp-medalha svg{position:relative;z-index:1;width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tp-medalha[data-estado="travada"] svg{opacity:.55}
+.tp-medalha[data-estado="ganha"]{overflow:hidden;color:var(--tp-lima-tinta);background:radial-gradient(circle at 34% 28%,var(--tp-lima-claro),var(--tp-lima) 55%,color-mix(in srgb,var(--tp-lima) 50%,var(--tp-asfalto)));
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--tp-ambar) 75%,transparent),0 0 16px color-mix(in srgb,var(--tp-lima) 45%,transparent)}
+.tp-medalha[data-estado="ganha"]::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.6) 50%,transparent 62%);transform:translateX(-120%)}
+:root[data-ui="v3"] .tp-perfil__destaque--medalha:hover .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-perfil__destaque--medalha:focus-visible .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-perfil__medalha:hover .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-perfil__medalha:focus-visible .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-pmodal[open] .tp-medalha[data-estado="ganha"]::after{animation:tp-medalha-brilho .9s .15s var(--tp-ease-saida) both}
+@keyframes tp-medalha-brilho{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+.tp-medalha--grande{width:72px;height:72px}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque--medalha{width:100%;padding:12px 8px;border:1px solid rgba(180,217,46,.35);color:var(--tp-tinta-1);font:inherit;letter-spacing:0;text-transform:none;cursor:pointer;
+  background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--tp-lima) 14%,var(--tp-fundo)),var(--tp-fundo))}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque--medalha:hover{border-color:var(--tp-lima)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__destaque--medalha:focus-visible{outline:2px solid var(--tp-tinta-1);outline-offset:2px}
+.tp-perfil__medalhas-fila{display:grid;grid-template-columns:repeat(2,44px);gap:8px}
+.tp-perfil__trk{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 14px;border-radius:10px;background:var(--tp-fundo)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__trk-num{font-size:26px;font-weight:800;white-space:nowrap}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__trk-texto{font:800 18px/1.1 var(--tp-ui);overflow-wrap:anywhere}
+/* Armas preferidas: render da arma + abates reais e barra relativa à primeira colocada. */
+.tp-perfil__armas-bloco[hidden]{display:none}
+.tp-perfil__armas{display:grid;grid-template-columns:repeat(auto-fit,minmax(224px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.tp-perfil__arma{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;border-radius:10px;background:var(--tp-fundo)}
+.tp-perfil__arma-img{flex:none;width:84px;height:46px;object-fit:contain;object-position:50% 50%}
+.tp-perfil__arma-texto{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__arma-texto b{font:800 14px/1.15 var(--tp-ui);overflow-wrap:anywhere}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__arma-num{font-size:15px;font-weight:800;color:var(--tp-tinta-2)}
+.tp-perfil__arma-barra{height:6px}
+.tp-perfil__atividade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tp-perfil__evento{display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;background:var(--tp-fundo);min-width:0}
+.tp-perfil__evento-texto{display:flex;flex-direction:column;gap:2px;line-height:1.2;min-width:0}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__evento-texto b{font:800 15px/1.2 var(--tp-ui)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__evento-texto small{font:600 13px/1.2 var(--tp-ui);color:var(--tp-tinta-3)}
+/* Miniatura do mapa da partida, com o resultado (V/D) como selo no canto; sem prévia, o selo grande ocupa o quadro. */
+.tp-perfil__marca{position:relative;flex:none;display:grid;place-items:center;width:64px;height:44px;border-radius:8px;overflow:hidden;background:var(--tp-elevado);font-size:22px}
+.tp-perfil__marca[data-resultado="win"]{background:color-mix(in srgb,var(--tp-ganho) 62%,var(--tp-asfalto))}
+.tp-perfil__marca[data-resultado="loss"]{background:color-mix(in srgb,var(--tp-esq) 58%,var(--tp-asfalto))}
+.tp-perfil__marca-mapa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tp-perfil__marca[data-mapa]::after{content:'';position:absolute;inset:0;background:linear-gradient(140deg,rgba(9,7,4,0) 40%,rgba(9,7,4,.7))}
+.tp-perfil__marca[data-mapa][data-resultado="win"]{outline:2px solid var(--tp-ganho);outline-offset:-2px}
+.tp-perfil__marca[data-mapa][data-resultado="loss"]{outline:2px solid var(--tp-esq);outline-offset:-2px}
+.tp-perfil__marca-letra{position:relative;z-index:1}
+.tp-perfil__marca[data-mapa] .tp-perfil__marca-letra{position:absolute;right:3px;bottom:3px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;
+  border-radius:5px;background:var(--tp-elevado);color:var(--tp-tinta-1);font-size:14px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.tp-perfil__marca[data-mapa][data-resultado="win"] .tp-perfil__marca-letra{background:var(--tp-ganho);color:var(--tp-asfalto)}
+.tp-perfil__marca[data-mapa][data-resultado="loss"] .tp-perfil__marca-letra{background:var(--tp-esq);color:var(--tp-tinta-1)}
+/* Origem da linha: solo conta 0,5× no ranking geral. Selo informativo em lima (não é alerta), com a faixa lateral da mesma cor. */
+.tp-carreira__m[data-origem="solo"],.tp-perfil__evento[data-origem="solo"]{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tp-lima) 70%,transparent)}
+.tp-selo-solo{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,var(--tp-lima) 12%,var(--tp-elevado));
+  border:1px solid color-mix(in srgb,var(--tp-lima) 45%,transparent);color:var(--tp-lima);font:800 11px/1.45 var(--tp-ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+
+.tp-perfil__editar{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:12px;border-color:rgba(180,217,46,.35)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__editar .tp-perfil__cab h3{font-size:30px}
+.tp-perfil__campo{display:flex;flex-direction:column;gap:6px}
+.tp-perfil__rotulo-campo{font:800 13px/1 var(--tp-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--tp-tinta-2)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__input{width:100%;height:42px;box-sizing:border-box;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.16);
+  background:var(--tp-fundo);color:var(--tp-tinta-1);font:600 16px/1.3 var(--tp-ui)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__textarea{height:72px;padding:10px 12px;resize:none}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__input:focus-visible{outline:2px solid var(--tp-lima);outline-offset:1px}
+.tp-perfil__contador{align-self:flex-end;font-size:12px;color:var(--tp-tinta-3)}
+.tp-perfil__foto{display:flex;gap:8px;align-items:center}
+.tp-perfil__foto-atual{width:52px;height:52px;box-sizing:border-box;border-radius:10px;border:2px solid var(--tp-lima);object-fit:cover;font-size:26px}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__foto-mais{width:52px;height:52px;padding:0;border-radius:10px;border:1px dashed rgba(255,255,255,.35);background:none;color:var(--tp-tinta-2);font:500 22px/1 var(--tp-ui);cursor:pointer}
+.tp-perfil__check{display:flex;align-items:center;gap:10px;font:700 15px/1.25 var(--tp-ui)}
+:root[data-ui="v3"] #social-content .tp-perfil .tp-perfil__check input[type="checkbox"]{flex:none;width:20px;height:20px;min-height:20px;max-height:20px;padding:0;accent-color:var(--tp-ambar)}
+.tp-perfil__chips{display:flex;flex-wrap:wrap;gap:6px 8px}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__chip{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);color:var(--tp-tinta-1);font:700 14px/1 var(--tp-ui);cursor:pointer}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__chip--nova{background:none;border-style:dashed}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__salvar{margin-top:8px;height:56px;font-size:24px}
+
+/* Tela 10: carreira, últimas partidas e clã. */
+.tp-carreira{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.9fr);gap:20px;align-items:start}
+.tp-carreira__eu{display:flex;flex-direction:column;gap:16px;min-width:0}
+.tp-carreira__hero{position:relative;height:300px;border-radius:14px;overflow:hidden;isolation:isolate;
+  background:linear-gradient(130deg,color-mix(in srgb,var(--tp-ganho) 18%,var(--tp-asfalto)) 0%,color-mix(in srgb,var(--tp-rar-lendario) 10%,var(--tp-asfalto)) 60%,var(--tp-asfalto) 100%)}
+.tp-carreira__hero .tp-perfil__arte{right:-30px;top:-10px;height:450px}
+/* VP1: no celular deitado a arte da carreira cabe na tela (container query não aperta em 844) */
+@media (max-width:900px){.tp-carreira__hero .tp-perfil__arte{right:0;top:0;width:200px;height:300px;opacity:.55}}
+.tp-carreira__hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(9,7,4,.85) 0%,rgba(9,7,4,.2) 70%)}
+.tp-carreira__quem{position:absolute;left:22px;right:22px;bottom:22px;display:flex;flex-direction:column;gap:6px}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__quem .tp-perfil__nick{font-size:58px}
+.tp-carreira__prox{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px}
+.tp-carreira__prox-topo{display:flex;justify-content:space-between;gap:12px;font:700 16px/1.2 var(--tp-ui)}
+.tp-carreira__barra>i{background:linear-gradient(90deg,var(--tp-rar-comum),var(--tp-tinta-1))}
+.tp-carreira__trks .tp-perfil__trk{padding:14px}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__trks .tp-perfil__trk-num{font-size:30px}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__compartilhar{height:48px;font-size:15px}
+.tp-carreira__partidas,.tp-carreira__cla{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:12px;min-width:0}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__partidas h3{font-size:28px}
+.tp-carreira__m{display:grid;grid-template-columns:64px minmax(0,1fr) 76px auto;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;background:var(--tp-fundo)}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__m b{font-size:16px}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__m small{font-size:14px}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__kd{font-size:15px;font-weight:800;white-space:nowrap}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__quando{font:600 13px/1.2 var(--tp-ui);color:var(--tp-tinta-3);text-align:right}
+.tp-carreira__med-rotulo{margin-top:8px}
+.tp-perfil__medalhas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__medalha{display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:6px 10px 6px 6px;border-radius:12px;border:1px solid var(--tp-borda);
+  background:var(--tp-fundo);color:var(--tp-tinta-2);font:800 14px/1.15 var(--tp-ui);letter-spacing:0;text-transform:none;text-align:left;cursor:pointer}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__medalha[data-estado="ganha"]{color:var(--tp-tinta-1);border-color:rgba(180,217,46,.4)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__medalha:hover{border-color:var(--tp-lima)}
+:root[data-ui="v3"] .tp-perfil .tp-perfil__medalha:focus-visible{outline:2px solid var(--tp-tinta-1);outline-offset:2px}
+.tp-perfil__medalha-nome{min-width:0;overflow-wrap:anywhere}
+.tp-carreira__cla{gap:12px}
+.tp-carreira__cla-cab{display:flex;align-items:center;gap:12px}
+.tp-carreira__brasao{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:12px;color:var(--tp-asfalto);font-size:20px;
+  background:linear-gradient(140deg,var(--tp-ganho),color-mix(in srgb,var(--tp-lima) 35%,var(--tp-asfalto)))}
+.tp-carreira__cla-nome{display:flex;flex-direction:column;gap:4px;min-width:0}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__cla-nome h3,:root[data-ui="v3"] .tp-perfil .tp-carreira__cla-cab h3{font-size:26px}
+.tp-carreira__membros{margin:0;padding:0;list-style:none}
+.tp-carreira__membro{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.tp-carreira__membro-ini{width:36px;height:36px;border-radius:8px;font-size:18px}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__membro-nick{flex:1;min-width:0;color:var(--tp-tinta-1);font:800 15px/1.2 var(--tp-ui);text-decoration:none;overflow-wrap:anywhere}
+.tp-carreira__lider{font:800 12px/1 var(--tp-ui);letter-spacing:.08em;color:var(--tp-ambar)}
+:root[data-ui="v3"] .tp-perfil .tp-carreira__cla-acao{width:100%;height:48px;font-size:22px}
+.tp-carreira__proxima{text-align:center}
+
+@container tp-perfil (max-width:1240px){
+  .tp-perfil__dupla{grid-template-columns:minmax(0,1fr)}
+  .tp-carreira{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .tp-carreira__eu{grid-row:span 2}
+}
+@container tp-perfil (max-width:1000px){
+  .tp-perfil__grade[data-dono]{grid-template-columns:minmax(0,1fr)}
+  .tp-perfil__editar{position:static}
+}
+@container tp-perfil (max-width:900px){
+  .tp-carreira{grid-template-columns:minmax(0,1fr)}
+  .tp-carreira__eu{grid-row:auto}
+}
+@container tp-perfil (max-width:760px){
+  .tp-perfil__cartao{min-height:0;padding:18px}
+  .tp-perfil__arte{right:-40px;top:0;width:200px;height:300px;opacity:.55}
+  /* VP1: a arte da carreira também precisa caber no celular deitado (sem rolagem lateral) */
+  .tp-carreira__hero .tp-perfil__arte{right:0;top:0;width:200px;height:300px;opacity:.55}
+  .tp-perfil__id{gap:14px;margin-right:0}
+  .tp-perfil__redes{margin-right:0}
+  .tp-perfil__avatar{width:88px;height:88px;border-radius:14px;font-size:44px}
+  :root[data-ui="v3"] .tp-perfil .tp-perfil__nick,:root[data-ui="v3"] .tp-perfil .tp-carreira__quem .tp-perfil__nick{font-size:42px}
+  :root[data-ui="v3"] .tp-perfil .tp-perfil__bio{font-size:16px}
+  .tp-perfil__acoes{justify-content:flex-start}
+  .tp-perfil__atividade{grid-template-columns:minmax(0,1fr)}
+  .tp-perfil__destaque{height:132px}
+  .tp-carreira__hero{height:220px}
+  .tp-perfil__medalhas-fila{grid-template-columns:repeat(4,34px);gap:6px}
+  .tp-perfil__medalhas-fila .tp-medalha{width:34px;height:34px}
+}
+@media (pointer:coarse){
+  :root[data-ui="v3"] .tp-perfil :is(.tp-aba,.tp-perfil__link,.tp-perfil__rede,.tp-perfil__chip,.tp-carreira__membro-nick,.tp-perfil__input){min-height:44px}
+  :root[data-ui="v3"] .tp-perfil :is(.tp-aba,.tp-perfil__link,.tp-carreira__membro-nick){display:inline-flex;align-items:center}
+  :root[data-ui="v3"] .tp-perfil .tp-perfil__check{min-height:44px}
+}
+/* Remontagem com dados novos (ou volta de um recarregamento): sem a entrada animada, que piscaria a tela. */
+:root[data-ui="v3"] .tp-perfil[data-troca],:root[data-ui="v3"] .tp-perfil[data-troca] .tp-perfil__arte{animation:none}
+.tp-perfil__avatar[data-recorte="skin"],.tp-perfil__foto-atual[data-recorte="skin"]{object-position:50% 4%}
+
+/* Modais do perfil (medalhas e escada de patentes): <dialog> no body, fora do .tp-perfil. */
+.tp-pmodal{width:min(780px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;background:none;color:var(--tp-tinta-1);overflow:visible}
+.tp-pmodal::backdrop{background:rgba(9,7,4,.86)}
+.tp-pmodal__caixa{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px;padding:24px 28px 28px;
+  border-radius:16px;border:1px solid var(--tp-borda-forte);background:radial-gradient(700px 300px at 90% -10%,var(--tp-palco-musgo),transparent 70%),var(--tp-painel);
+  box-shadow:0 30px 80px rgba(0,0,0,.6);font:500 15px/1.35 var(--tp-ui);text-align:left;scrollbar-width:thin;scrollbar-color:var(--tp-elevado) transparent}
+.tp-pmodal[open] .tp-pmodal__caixa{animation:tp-pmodal-entra var(--tp-d-painel,280ms) var(--tp-ease-saida,ease-out) both}
+@keyframes tp-pmodal-entra{from{opacity:0;transform:translateY(calc(16px * var(--tp-mov,1))) scale(calc(1 - .03 * var(--tp-mov,1)))}to{opacity:1;transform:none}}
+.tp-pmodal__cab{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.tp-pmodal__titulos{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tp-pmodal__titulo{margin:0;font-size:var(--tp-fs-tela,36px);color:var(--tp-tinta-1)}
+.tp-pmodal__fechar{flex:none;width:44px;height:44px;border-radius:8px;border:1px solid var(--tp-borda-forte);background:rgba(255,255,255,.06);color:var(--tp-tinta-1);font:700 18px/1 var(--tp-ui);cursor:pointer}
+.tp-pmodal__fechar:hover{border-color:var(--tp-lima)}
+.tp-pmodal__fechar:focus-visible{outline:2px solid var(--tp-tinta-1);outline-offset:2px}
+.tp-pmodal__resumo{margin:0;font:800 14px/1 var(--tp-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--tp-lima)}
+.tp-pmodal__nota{margin:0;color:var(--tp-tinta-3);font:600 13px/1.4 var(--tp-ui)}
+.tp-pmodal__pe{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font:700 14px/1.2 var(--tp-ui)}
+.tp-pmodal__estado{color:var(--tp-tinta-3);font:700 13px/1.2 var(--tp-ui)}
+.tp-pmodal__barra{height:8px}
+.tp-pmodal__medalhas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.tp-pmodal__medalha{display:flex;gap:16px;align-items:flex-start;padding:16px;border-radius:12px;background:var(--tp-fundo);border:1px solid var(--tp-borda)}
+.tp-pmodal__medalha[data-estado="ganha"]{border-color:rgba(180,217,46,.4);background:linear-gradient(160deg,color-mix(in srgb,var(--tp-lima) 10%,var(--tp-fundo)),var(--tp-fundo))}
+.tp-pmodal__medalha[data-estado="ganha"] .tp-pmodal__estado{color:var(--tp-ganho)}
+.tp-pmodal__medalha-texto{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tp-pmodal__medalha-nome{margin:0;font-size:24px;line-height:1}
+.tp-pmodal__desc{margin:0;color:var(--tp-tinta-2);font-weight:600}
+.tp-pmodal__criterio{font:800 12px/1.2 var(--tp-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tp-tinta-3)}
+.tp-emblema{display:inline-grid;place-items:center;min-width:44px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:7px;color:var(--tp-asfalto);font:800 14px/1 var(--tp-ui);letter-spacing:.05em;
+  background:linear-gradient(160deg,var(--tp-tinta-1),var(--tp-rar-comum));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.25)}
+.tp-emblema--grande{min-width:104px;height:68px;border-radius:12px;font-size:26px}
+.tp-pmodal__patente{display:flex;align-items:center;gap:18px}
+.tp-pmodal__patente-texto{display:flex;flex-direction:column;gap:8px;min-width:0;font:700 15px/1.2 var(--tp-ui);color:var(--tp-tinta-2)}
+.tp-pmodal__patente-nome{margin:0;font-size:44px;color:var(--tp-tinta-1)}
+.tp-pmodal__rumo{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:12px;background:var(--tp-fundo);border:1px solid var(--tp-borda)}
+/* Escada de baixo para cima (General no topo); a leitura segue a ordem da lista, de Soldado a General. */
+.tp-pmodal__escada{display:flex;flex-direction:column-reverse;gap:6px;margin:0;padding:0;list-style:none}
+.tp-pmodal__degrau{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--tp-fundo);border:1px solid transparent}
+.tp-pmodal__degrau .tp-emblema{min-width:76px}
+.tp-pmodal__degrau[data-estado="proxima"]{opacity:.55}
+.tp-pmodal__degrau[data-estado="atual"]{border-color:var(--tp-lima);background:color-mix(in srgb,var(--tp-lima) 12%,var(--tp-fundo));box-shadow:0 0 22px color-mix(in srgb,var(--tp-lima) 22%,transparent)}
+.tp-pmodal__degrau-texto{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tp-pmodal__degrau-texto b{font:800 16px/1.15 var(--tp-ui)}
+.tp-pmodal__degrau-texto span{font-size:13px;color:var(--tp-tinta-3)}
+.tp-pmodal__degrau-tag{font:800 12px/1 var(--tp-ui);letter-spacing:.1em;color:var(--tp-lima)}
+.tp-pmodal__degrau[data-estado="feita"] .tp-pmodal__degrau-tag{color:var(--tp-ganho);font-size:16px}
+@media (max-width:640px){
+  .tp-pmodal__caixa{padding:18px}
+  .tp-pmodal__medalhas{grid-template-columns:minmax(0,1fr)}
+  .tp-pmodal__patente-nome{font-size:34px}
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-ui="v3"] .tp-perfil,.tp-perfil__arte,.tp-pmodal[open] .tp-pmodal__caixa,.tp-medalha::after{animation:none!important}
+  .tp-patente-botao::after{display:none}
+}
+:root[data-ui="v3"][data-motion="reduzido"] :is(.tp-perfil,.tp-perfil__arte,.tp-pmodal[open] .tp-pmodal__caixa),:root[data-ui="v3"][data-motion="reduzido"] .tp-medalha::after{animation:none!important}
+:root[data-ui="v3"][data-motion="reduzido"] .tp-patente-botao::after{display:none}
