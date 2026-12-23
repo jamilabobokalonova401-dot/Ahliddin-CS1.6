@@ -1,1 +1,1 @@
-export const SITE = 'https://www.corosolto.com.br';
+export const SITE = 'https://github.io';
