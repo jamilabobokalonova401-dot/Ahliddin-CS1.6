@@ -10,7 +10,7 @@
 // O VOCABULÁRIO VISUAL É O DA BADGE de propósito: fundo #0c0e11, âmbar #ffd23f,
 // faixa vermelha no topo e verde embaixo. Assim perfil e páginas de conteúdo
 // parecem o mesmo produto quando aparecem lado a lado num feed.
-import { MAPAS, ARMAS, PERSONAGENS, GRUPOS } from '../data/jogo';
+import { MAPAS, WEAPONS, CHARACTERS, GRUPOS } from '../data/jogo';
 import { BRAND, HOST } from './site';
 
 export interface Card {
@@ -36,20 +36,20 @@ export const CARDS: Record<string, () => Card> = {
     itens: MAPAS.slice(0, 5).map((m) => [m.nome, m.modo] as [string, string]),
   }),
   armas: () => {
-    const classes = [...new Set(ARMAS.map((a) => a.classe))];
+    const classes = [...new Set(WEAPONS.map((a) => a.classe))];
     return {
-      etiqueta: `${ARMAS.length} ARMAS`,
+      etiqueta: `${WEAPONS.length} WEAPONS`,
       titulo: 'Arsenal',
       sub: `${classes.length} classes · de sniper a faca`,
-      itens: ARMAS.slice(0, 5).map((a) => [a.curto || a.nome, `${a.classe} · ${a.dano} dano`] as [string, string]),
+      itens: WEAPONS.slice(0, 5).map((a) => [a.curto || a.nome, `${a.classe} · ${a.dano} dano`] as [string, string]),
     };
   },
   personagens: () => ({
-    etiqueta: `${PERSONAGENS.length} PERSONAGENS`,
+    etiqueta: `${CHARACTERS.length} CHARACTERS`,
     titulo: 'Elenco',
     sub: `${GRUPOS.length} grupos de catálogo · Time E × Time B`,
     itens: GRUPOS.slice(0, 5).map((g) =>
-      [g.nome, `${PERSONAGENS.filter((p) => p.grupo === g.id).length} personagens`] as [string, string]),
+      [g.nome, `${CHARACTERS.filter((p) => p.grupo === g.id).length} personagens`] as [string, string]),
   }),
 };
 
@@ -105,7 +105,7 @@ export function cardSvg(c: Card): string {
   <text x="70" y="90" font-size="26" font-weight="bold" fill="#ffd23f" font-family="DejaVu Sans" letter-spacing="6">${esc(BRAND)}</text>
   ${(() => {
     /* Etiqueta âmbar do canto, no formato das telas do jogo ("05 ARENAS").
-       A caixa é dimensionada pelo texto: com largura fixa, "44 PERSONAGENS"
+       A caixa é dimensionada pelo texto: com largura fixa, "44 CHARACTERS"
        vazava, e a primeira versão disto mostrava só "5" porque cortava no
        primeiro espaço. 11,5px/char é medida da DejaVu Bold em 19px - folgado o
        bastante pra não apertar e apertado o bastante pra não flutuar. */

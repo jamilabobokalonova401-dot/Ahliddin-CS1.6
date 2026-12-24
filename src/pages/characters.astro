@@ -4,7 +4,7 @@
 // AQUI por overlay - o PT continua a fonte. Redirecionamento por idioma: cada página
 // manda pro par quando o idioma resolvido não bate (mesmas regras do public/js/i18n.js).
 import Layout from '../layouts/Layout.astro';
-import { GRUPOS, PERSONAGENS, capaDoGrupo } from '../data/jogo';
+import { GRUPOS, CHARACTERS, capaDoGrupo } from '../data/jogo';
 import { BRAND_FULL, GAME_ID } from '../lib/site';
 
 const FAC_EN: Record<string, { nome: string; lema: string; nota: string }> = {
@@ -74,9 +74,9 @@ const BLURB_EN: Record<string, string> = {
 const grupos = GRUPOS.map(g => ({
   ...g,
   en: FAC_EN[g.id] || { nome: g.nome, lema: g.lema, nota: g.nota },
-  elenco: PERSONAGENS.filter(p => p.grupo === g.id),
+  elenco: CHARACTERS.filter(p => p.grupo === g.id),
 }));
-const total = PERSONAGENS.length;
+const total = CHARACTERS.length;
 const placa = capaDoGrupo;
 const slug = (nome: string) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const jsonld = [{ '@id': GAME_ID }];

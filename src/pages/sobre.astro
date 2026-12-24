@@ -13,7 +13,7 @@
 // lista); os números agora saem de src/data/jogo.ts, copiado do código do jogo.
 import Layout from '../layouts/Layout.astro';
 import pkg from '../../package.json';
-import { ARMAS, MAPAS, PERSONAGENS, GRUPOS } from '../data/jogo';
+import { WEAPONS, MAPAS, CHARACTERS, GRUPOS } from '../data/jogo';
 import { BRAND_FULL, BRAND_ALT, DESC_LONG, GAME_ID, abs, RANKING_DESCRIPTION_PT } from '../lib/site';
 
 const jsonld = [
@@ -40,7 +40,7 @@ const jsonld = [
     tamanho não é problema e detalhe é bem-vindo. */}
 <Layout
   title={`Sobre - FPS grátis de navegador estilo CS 1.6 | ${BRAND_FULL}`}
-  description={`O que é o ${BRAND_FULL}: FPS gratuito de navegador estilo CS 1.6, satírico e brasileiro, com ${PERSONAGENS.length} personagens, ${MAPAS.length} mapas e ${ARMAS.length} armas. Beta web com controles de toque.`}
+  description={`O que é o ${BRAND_FULL}: FPS gratuito de navegador estilo CS 1.6, satírico e brasileiro, com ${CHARACTERS.length} personagens, ${MAPAS.length} mapas e ${WEAPONS.length} armas. Beta web com controles de toque.`}
   jsonld={jsonld}
   h1="Arena sniper estilo CS 1.6, versão Brasil"
   kicker="Sobre o jogo"
@@ -48,8 +48,8 @@ const jsonld = [
   heroPos="52%">
   <Fragment slot="sub">
     Time E × Time B numa Brasília fictícia e satírica: urna gigante quebrada no meio da
-    arena, boteco, pastel, acampamento e o Congresso no horizonte. {PERSONAGENS.length} personagens
-    em {GRUPOS.length} grupos de catálogo, {MAPAS.length} mapas, {ARMAS.length} armas, bots,
+    arena, boteco, pastel, acampamento e o Congresso no horizonte. {CHARACTERS.length} personagens
+    em {GRUPOS.length} grupos de catálogo, {MAPAS.length} mapas, {WEAPONS.length} armas, bots,
     rounds, CTF, headshots e multikills estilo Unreal Tournament.
   </Fragment>
 
@@ -78,10 +78,10 @@ const jsonld = [
   <p style="font-size:12px;color:var(--bone-dim);margin-top:4px">Versão atual: {pkg.version}</p>
 
   <div class="tstat" style="margin-top:26px">
-    <div><b>{PERSONAGENS.length}</b><span>personagens</span></div>
+    <div><b>{CHARACTERS.length}</b><span>personagens</span></div>
     <div><b>{GRUPOS.length}</b><span>grupos no catálogo</span></div>
     <div><b>{MAPAS.length}</b><span>mapas</span></div>
-    <div><b>{ARMAS.length}</b><span>armas</span></div>
+    <div><b>{WEAPONS.length}</b><span>armas</span></div>
   </div>
 
   <h2>O nome</h2>
@@ -95,17 +95,17 @@ const jsonld = [
   <details open><summary><strong>O que é {BRAND_FULL}?</strong></summary>
     <p>Um jogo FPS gratuito que roda no navegador: arena de sniper estilo praca_poderes do CS 1.6,
       ambientada numa Brasília fictícia e satírica, com dois times - Time E e Time B -, {GRUPOS.length} grupos no catálogo,{' '}
-      {PERSONAGENS.length} personagens originais, {MAPAS.length} mapas, {ARMAS.length} armas, bots,
+      {CHARACTERS.length} personagens originais, {MAPAS.length} mapas, {WEAPONS.length} armas, bots,
       sistema de rounds e Capture the Flag.</p></details>
-  <details><summary><strong>Preciso instalar ou pagar algo?</strong></summary>
+  <details><summary><strong>Do I need to install or pay anything?</strong></summary>
     <p>Não. É gratuito e roda no navegador, sem download nem cadastro. No celular, o beta web pode
       ser adicionado à tela inicial pelo menu do navegador quando essa opção estiver disponível.</p></details>
-  <details><summary><strong>Funciona no celular?</strong></summary>
+  <details><summary><strong>Does it work on mobile?</strong></summary>
     <p>Sim. O beta web tem controles de toque; jogue na horizontal. O desempenho varia conforme o
       aparelho e o navegador.</p></details>
   <details><summary><strong>Quais são os times e grupos do elenco?</strong></summary>
     <p>As partidas usam Time E e Time B. {GRUPOS.map(g => g.nome).join(', ')} são grupos do catálogo, não times extras.</p></details>
-  <details><summary><strong>É um jogo oficial da Valve ou do Counter-Strike?</strong></summary>
+  <details><summary><strong>Is this an official Valve or Counter-Strike game?</strong></summary>
     <p>Não. É uma paródia independente feita por fãs, sem qualquer afiliação com a Valve.
       Counter-Strike é marca da Valve Corporation.</p></details>
   <details><summary><strong>O jogo tem lado político?</strong></summary>

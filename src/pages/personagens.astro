@@ -2,11 +2,11 @@
 // /personagens - catálogo completo. Os blocos são grupos editoriais do elenco;
 // a partida usa apenas Time E e Time B.
 import Layout from '../layouts/Layout.astro';
-import { GRUPOS, PERSONAGENS, capaDoGrupo } from '../data/jogo';
+import { GRUPOS, CHARACTERS, capaDoGrupo } from '../data/jogo';
 import { BRAND_FULL, GAME_ID, abs } from '../lib/site';
 
-const grupos = GRUPOS.map(g => ({ ...g, elenco: PERSONAGENS.filter(p => p.grupo === g.id) }));
-const total = PERSONAGENS.length;
+const grupos = GRUPOS.map(g => ({ ...g, elenco: CHARACTERS.filter(p => p.grupo === g.id) }));
+const total = CHARACTERS.length;
 
 const placa = capaDoGrupo;
 const slug = (nome: string) =>
@@ -20,7 +20,7 @@ const jsonld = [
     name: `Personagens do ${BRAND_FULL}`,
     description: `Os ${total} personagens do catálogo, divididos em ${GRUPOS.length} grupos editoriais. Elenco de sátira brasileira, folclore e caricaturas políticas.`,
     numberOfItems: total,
-    itemListElement: PERSONAGENS.map((p, i) => ({
+    itemListElement: CHARACTERS.map((p, i) => ({
       '@type': 'ListItem', position: i + 1, name: p.nome,
       item: { '@type': 'Person', name: p.nome, description: p.blurb,
               additionalType: 'https://schema.org/FictionalCharacter' },

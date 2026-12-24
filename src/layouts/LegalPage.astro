@@ -18,12 +18,12 @@ const cssRevision = createHash('sha1').update(readFileSync('public/style.css')).
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} | CORO SOLTO</title>
+    <title>{title} | Ahliddin Tactical Arena</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={`${title} | CORO SOLTO`} />
+    <meta property="og:title" content={`${title} | Ahliddin Tactical Arena`} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={BRAND_FULL} />
@@ -33,7 +33,7 @@ const cssRevision = createHash('sha1').update(readFileSync('public/style.css')).
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={`${title} · ${BRAND_FULL}`} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.png" />
     <link rel="stylesheet" href={`/style.css?v=${cssRevision}`} />
     <script type="module" src={`/js/site-visit.js?v=${V}-${JS_REV}`} is:inline></script>
     <script is:inline>
@@ -43,7 +43,7 @@ const cssRevision = createHash('sha1').update(readFileSync('public/style.css')).
   <body>
     <a class="skip-link" href="#documento">Ir para o documento</a>
     <header class="legal-header">
-      <a href="/" aria-label="CORO SOLTO - voltar ao jogo"><img class="hub-logo" src="/logo.png" alt="CORO SOLTO: Treta Suprema" width="160" height="96" /></a>
+      <a href="/" aria-label="Ahliddin Tactical Arena - voltar ao jogo"><img class="hub-logo" src="/logo.png" alt="Ahliddin Tactical Arena" width="160" height="96" /></a>
       <nav aria-label="Documentos do jogo">
         <a href="/privacidade" aria-current={path === '/privacidade' ? 'page' : undefined}>Privacidade</a>
         <a href="/termos" aria-current={path === '/termos' ? 'page' : undefined}>Termos de uso</a>
@@ -67,7 +67,7 @@ const cssRevision = createHash('sha1').update(readFileSync('public/style.css')).
         <div class="legal-text"><slot /></div>
       </article>
     </main>
-    <footer class="legal-footer"><span>CORO SOLTO: TRETA SUPREMA</span><a href="/">VOLTAR AO JOGO ↗</a></footer>
+    <footer class="legal-footer"><span>Ahliddin Tactical Arena: TRETA SUPREMA</span><a href="/">VOLTAR AO JOGO ↗</a></footer>
   </body>
 </html>
 <style>

@@ -118,7 +118,7 @@ const CATALOG_CHARACTERS = [
 const grupoId = (key: string) =>
   FACTIONS.find((f) => f.catalogId === key || f.id === key || f.slug === key)?.catalogId || key;
 
-export const PERSONAGENS: readonly Personagem[] = Object.freeze(CATALOG_CHARACTERS.map((character) => ({
+export const CHARACTERS: readonly Personagem[] = Object.freeze(CATALOG_CHARACTERS.map((character) => ({
   id: character.id,
   grupo: grupoId(character.grupoChave),
   nome: character.nome,
@@ -136,7 +136,7 @@ const POLITICAL_GROUP: Grupo = {
 };
 
 const factionGroups = FACTIONS
-  .filter((f) => f.ready && PERSONAGENS.some((character) => character.grupo === f.catalogId))
+  .filter((f) => f.ready && CHARACTERS.some((character) => character.grupo === f.catalogId))
   .map((f): Grupo => ({
     id: f.catalogId,
     nome: f.catalogName,

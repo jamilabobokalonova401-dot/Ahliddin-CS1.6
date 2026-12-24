@@ -36,12 +36,12 @@ const CONTENT_TABS = [
    (sarlavha, og:image, og:type, JSON-LD) va o‘qiladigan profilni `perfil` slotiga yuboradi. */
 const rota = Astro.props.rota as undefined | { caminho: string; titulo: string; descricao: string; indexavel: boolean; canonical?: string;
   estado?: Record<string, string>; hasProfileHeading?: boolean; tituloPagina?: string; ogTipo?: string; imagem?: { url: string; alt: string } | null; jsonLd?: Record<string, unknown> };
-const HOME_TITLE = 'Ahliddin 1.6 CS - Bepul brauzer FPS o‘yini';
-const pageTitle = rota ? (rota.tituloPagina || `${rota.titulo} · Ahliddin 1.6 CS`) : HOME_TITLE;
+const HOME_TITLE = 'Ahliddin Tactical Arena - Bepul brauzer FPS o‘yini';
+const pageTitle = rota ? (rota.tituloPagina || `${rota.titulo} · Ahliddin Tactical Arena`) : HOME_TITLE;
 const ogImage = rota?.imagem === undefined
-  ? { url: rota ? abs(routeOgPath(rota.caminho, pageTitle)) : abs('/og-image.jpg'), alt: rota ? `${rota.titulo} · Ahliddin 1.6 CS` : 'Ahliddin 1.6 CS - Ikki jamoali bepul brauzer FPS o‘yini' }
+  ? { url: rota ? abs(routeOgPath(rota.caminho, pageTitle)) : abs('/og-image.jpg'), alt: rota ? `${rota.titulo} · Ahliddin Tactical Arena` : 'Ahliddin Tactical Arena - Ikki jamoali bepul brauzer FPS o‘yini' }
   : rota.imagem;
-const ogTitle = rota ? pageTitle : 'Ahliddin 1.6 CS - Bepul brauzer FPS o‘yini';
+const ogTitle = rota ? pageTitle : 'Ahliddin Tactical Arena - Bepul brauzer FPS o‘yini';
 const pageDesc = rota ? rota.descricao : DESC_LONG;
 const initialSection = rota?.estado?.secao || (rota?.hasProfileHeading ? 'comunidade' : 'jogar');
 const initialHubTab = ['jogar', 'loja', 'ranking', 'comunidade', 'sobre', 'feedback', 'apoie'].includes(initialSection)
@@ -596,14 +596,14 @@ window.__GEO_LANG__ = (function () {
 <title>{pageTitle}</title>
 <meta name="description" content={pageDesc}>
 <meta name="keywords" content="ahliddin 1.6 cs, cs 1.6, bepul brauzer otishma o‘yini, fps o‘yin, awp, cs 1.6 uzbek, onlayn otishma, three.js veb o‘yin">
-<meta name="author" content="Ahliddin 1.6 CS jamoasi">
+<meta name="author" content="Ahliddin Tactical Arena jamoasi">
 <meta name="robots" content={!rota || rota.indexavel ? 'index, follow, max-image-preview:large' : 'noindex, follow'}>
 <!-- Search Console ildiz sahifadan tekshiradi; bu sahifa o‘z head qismiga ega. -->
 {import.meta.env.GOOGLE_SITE_VERIFICATION && <meta name="google-site-verification" content={import.meta.env.GOOGLE_SITE_VERIFICATION}>}
 <meta name="theme-color" content="#090704">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ahliddin 1.6 CS">
+<meta name="apple-mobile-web-app-title" content="Ahliddin Tactical Arena">
 <link rel="manifest" href="/site.webmanifest">
 <!-- CANONICAL: src/lib/site-origin.mjs dagi xost. -->
 <link rel="canonical" href={pageUrl}>
@@ -614,7 +614,7 @@ window.__GEO_LANG__ = (function () {
 {!rota && <link rel="alternate" hreflang="en" href={abs('/en')}>}
 <!-- Open Graph -->
 <meta property="og:type" content={rota?.ogTipo || 'website'}>
-<meta property="og:site_name" content="Ahliddin 1.6 CS">
+<meta property="og:site_name" content="Ahliddin Tactical Arena">
 <meta property="og:title" content={ogTitle}>
 <meta property="og:description" content={pageDesc}>
 <meta property="og:url" content={selfUrl}>
@@ -642,9 +642,9 @@ window.__GEO_LANG__ = (function () {
       "@type": "WebSite",
       "@id": `${SITE}/#website`,
       "url": `${SITE}/`,
-      "name": "Ahliddin 1.6 CS",
+      "name": "Ahliddin Tactical Arena",
       "alternateName": [
-        "Ahliddin 1.6 CS",
+        "Ahliddin Tactical Arena",
         "CS 1.6",
         "Ahliddin CS 1.6"
       ],
@@ -656,7 +656,7 @@ window.__GEO_LANG__ = (function () {
     {
       "@type": "Organization",
       "@id": `${SITE}/#org`,
-      "name": "Ahliddin 1.6 CS jamoasi",
+      "name": "Ahliddin Tactical Arena jamoasi",
       "url": `${SITE}/`,
       "logo": `${SITE}/logo.png`
     },
@@ -664,7 +664,7 @@ window.__GEO_LANG__ = (function () {
       "@type": "WebPage",
       "@id": `${SITE}/#webpage`,
       "url": `${SITE}/`,
-      "name": "Ahliddin 1.6 CS - Bepul brauzer FPS o‘yini",
+      "name": "Ahliddin Tactical Arena - Bepul brauzer FPS o‘yini",
       "isPartOf": {
         "@id": `${SITE}/#website`
       },
@@ -681,9 +681,9 @@ window.__GEO_LANG__ = (function () {
     {
       "@type": "VideoGame",
       "@id": `${SITE}/#game`,
-      "name": "Ahliddin 1.6 CS",
+      "name": "Ahliddin Tactical Arena",
       "alternateName": [
-        "Ahliddin 1.6 CS",
+        "Ahliddin Tactical Arena",
         "CS 1.6",
         "Ahliddin CS 1.6"
       ],
@@ -729,7 +729,7 @@ window.__GEO_LANG__ = (function () {
 })} />}
 {!rota && <script type="application/ld+json" is:inline set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', '@id': `${SITE}/#faq`, mainEntity: HOME_FAQ.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) })} />}
 <!-- ICO faylida har bir o‘lcham uchun alohida kesmalar bor; tools/eval/canarinho-icon.mjs bilan yangilang. -->
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.png" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href={`/map-preview.css?v=${V}-${JS_REV}`}>
 <link rel="stylesheet" href={`/style.css?v=${V}-${CSS_REV}`}>
@@ -749,7 +749,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 <link rel="stylesheet" href={`/map-preview.css?v=${V}-${JS_REV}`} />
 </head>
 <body>
-{!rota?.hasProfileHeading && <h1 class="sr-only">Ahliddin 1.6 CS - Botlar va multiplayer beta bilan bepul brauzer FPS o‘yini</h1>}
+{!rota?.hasProfileHeading && <h1 class="sr-only">Ahliddin Tactical Arena - Botlar va multiplayer beta bilan bepul brauzer FPS o‘yini</h1>}
 
 <!-- YUKLANISH EKRANI (BOOT SPLASH): dastlabki yuklanishni yopadi va birinchi bosishda
      ovozni ochadi. Menyu ostida yuklanib, splash yopilganda tayyor chiqadi. -->
@@ -825,18 +825,18 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 
   <div id="hub-ui" class="hub-ui" hidden={!rota || directSettings}>
     <header class="hub-header">
-      <a class="hub-logo-link" href="/?ui=v3" aria-label="Bosh ekranga qaytish"><img class="hub-logo" src="/logo.png" alt="Ahliddin 1.6 CS" width="160" height="96"></a>
+      <a class="hub-logo-link" href="/?ui=v3" aria-label="Bosh ekranga qaytish"><img class="hub-logo" src="/logo.png" alt="Ahliddin Tactical Arena" width="160" height="96"></a>
       <nav class="hub-tabs" role="tablist" aria-label="Bosh sahifa bo‘limlari">
         <button type="button" role="tab" aria-selected={initialHubTab === 'jogar'} aria-controls="hub-play" data-hub-tab="jogar">O‘YNASH</button>
         <button type="button" role="tab" aria-selected={initialHubTab === 'loja'} aria-controls="hub-shop" data-hub-tab="loja">DO‘KON</button>
-        <button type="button" role="tab" aria-selected={initialHubTab === 'ranking'} aria-controls="hub-ranking" data-hub-tab="ranking">REYTING</button>
-        <button type="button" role="tab" aria-selected={initialHubTab === 'comunidade'} aria-controls="hub-community" data-hub-tab="comunidade">HAMJAMIYAT <span id="hub-social-unread"></span></button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'ranking'} aria-controls="hub-ranking" data-hub-tab="ranking">RANKING</button>
+        <button type="button" role="tab" aria-selected={initialHubTab === 'comunidade'} aria-controls="hub-community" data-hub-tab="comunidade">COMMUNITY <span id="hub-social-unread"></span></button>
         <button type="button" role="tab" aria-selected={initialHubTab === 'sobre'} aria-controls="hub-about" data-hub-tab="sobre">O‘YIN HAQIDA</button>
         <button type="button" role="tab" aria-selected={initialHubTab === 'feedback'} aria-controls="hub-feedback" data-hub-tab="feedback">FIKR-MULOHAZA</button>
         <button type="button" role="tab" aria-selected={initialHubTab === 'apoie'} aria-controls="hub-support" data-hub-tab="apoie">QO‘LLAB-QUVVATLASH</button>
       </nav>
       <div class="hub-online" aria-live="polite" hidden><i aria-hidden="true"></i><span id="hub-online-n"></span> ONLAYN</div>
-      <button id="hub-treta-wallet" class="hub-header-action treta-header-wallet" type="button" aria-label="TRETA$ balansini ko‘rish"><img src="/img/treta/coin-classic-saci.webp" alt="" width="26" height="26" aria-hidden="true"><b id="hub-treta-total">T$ · KIRISH</b></button>
+      <button id="hub-treta-wallet" class="hub-header-action treta-header-wallet" type="button" aria-label="ARENA$ balansini ko‘rish"><img src="/logo.png" alt="" width="26" height="26" aria-hidden="true"><b id="hub-treta-total">T$ · KIRISH</b></button>
       <button id="hub-music-toggle" class="hub-header-action hub-music-toggle" type="button" aria-pressed="true" aria-label="Menyu musiqasini o‘chirish" title="Menyu musiqasini o‘chirish"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="speaker-body" d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="speaker-wave" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="speaker-off" d="m16 9 5 6m0-6-5 6"/></svg></button>
       <button id="hub-record" class="hub-header-action" type="button" title="Kliplar uchun bu tabni yozib olish" aria-label="Kliplar uchun bu tabni yozib olish">●</button>
       <button id="hub-social-resume" class="hub-header-action" type="button" hidden>O‘YINGA QAYTISH ▶</button>
@@ -872,14 +872,14 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
     <section id="hub-community" class="hub-pane hub-info" role="tabpanel" aria-label="Hamjamiyat" hidden={initialHubTab !== 'comunidade'}><Community tab={initialSocial} profileId={initialProfile} /><slot name="perfil" /></section>
 
     <section id="hub-ranking" class="hub-pane hub-info" role="tabpanel" aria-label="Reyting" hidden={initialHubTab !== 'ranking'}>
-      <div class="hub-kicker">02 · ARXIV</div><h2>REYTING</h2>
+      <div class="hub-kicker">02 · ARXIV</div><h2>RANKING</h2>
       <p>Barcha o‘yinlar uchun umumiy jadval: har bir yo‘q qilish bitta ball beradi. Turli profillar o‘rtasidagi tasdiqlangan multiplayer yo‘q qilishlari qo‘shimcha bir ball beradi.</p>
       <button id="hub-rank-profile" class="hub-rank-profile" type="button" hidden>{RANKING_ON ? 'QATNASHISH UCHUN NIK YARATISH ▸' : 'NIKINGIZNI SOZLASH ▸'}</button>
       <div id="hub-rank-local" class="hub-rank-stats"></div>
       <div id="hub-rank-global" class="hub-rank-global"><p>{RANKING_DESCRIPTION_PT}</p></div>
       <div class="hub-rank-actions">
-        <a href="/comunidade/ranking">TO‘LIQ VA DO‘STLAR ORASIDAGI REYTING ▸</a>
-        <button id="hub-rank-share" class="hub-rank-profile" type="button">REYTINGNI ULASHISH</button>
+        <a href="/comunidade/ranking">TO‘LIQ VA DO‘STLAR ORASIDAGI RANKING ▸</a>
+        <button id="hub-rank-share" class="hub-rank-profile" type="button">RANKINGNI ULASHISH</button>
       </div>
     </section>
 
@@ -890,7 +890,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
         {CONTENT_TABS.map(([route, label, en]) => <a id={`guide-${route}`} href={`/${route}`} role="tab" aria-selected={initialGuide === route} aria-controls="hub-about-content" tabindex={initialGuide === route ? 0 : -1} data-guide={route} data-content-en={en}>{label}</a>)}
       </nav>
       <div id="hub-about-overview" role="tabpanel" aria-labelledby="guide-overview" hidden={!!initialGuide}>
-      <p>Ahliddin 1.6 CS — bepul brauzer FPS o‘yini. Botlarga qarshi kiring yoki boshqa o‘yinchilar bilan o‘ynang, jamoangizni tanlang va xaritalarda g‘alaba uchun kurashing.</p>
+      <p>Ahliddin Tactical Arena — bepul brauzer FPS o‘yini. Botlarga qarshi kiring yoki boshqa o‘yinchilar bilan o‘ynang, jamoangizni tanlang va xaritalarda g‘alaba uchun kurashing.</p>
       <div id="hub-factions" class="hub-factions"></div>
       <a class="hub-changelog" href="/changelog"><small>SO‘NGGI YANGILANISHDA</small><strong>Arenada nimalar o‘zgarganini ko‘ring</strong><span>YANGILIKLAR ↗</span></a>
       <nav class="hub-link-grid" aria-label="O‘yin bilan tanishing">
@@ -938,7 +938,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 
     <section id="hub-support" class="hub-pane hub-info" role="tabpanel" aria-label="O‘yinni qo‘llab-quvvatlash" hidden={initialHubTab !== 'apoie'}>
       <div class="hub-kicker">05 · LOYIHANI QO‘LLAB-QUVVATLASH</div><h2>O‘YINNI QO‘LLAB-QUVVATLASH</h2>
-      <p>Ahliddin 1.6 CS bepul va ochiq kodli o‘yin. Qo‘llab-quvvatlash serverlar, domen va o‘yinni rivojlantirishga yordam beradi. Yordam berish o‘yinda ustunlik bermaydi.</p>
+      <p>Ahliddin Tactical Arena bepul va ochiq kodli o‘yin. Qo‘llab-quvvatlash serverlar, domen va o‘yinni rivojlantirishga yordam beradi. Yordam berish o‘yinda ustunlik bermaydi.</p>
       <div class="hub-support-choices">
         <a href="/apoie"><small>MAHALLIY</small><strong>MeApoia / Pix</strong><span>QO‘LLAB-QUVVATLASH USULINI TANLASH ↗</span></a>
         <a href={SUPPORT_URL_INTL} target="_blank" rel="noopener"><small>XALQARO</small><strong>Ko-fi</strong><span>XALQARO QO‘LLAB-QUVVATLASH ↗</span></a>
@@ -990,7 +990,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
   <!-- O‘ng yuqori havolalar: saytning real yo‘llari (redizayn, 01-ekran). -->
   <nav class="aaa-links" aria-label="O‘yin havolalari">
     <a href="/comunidade/amigos">DO‘STLAR VA TAKLIFLAR ▸</a>
-    <a href="/ranking" target="_blank" rel="noopener">GLOBAL REYTING <span aria-hidden="true">↗</span></a>
+    <a href="/ranking" target="_blank" rel="noopener">GLOBAL RANKING <span aria-hidden="true">↗</span></a>
     <a href="/mapa">JANG XARITASI <span aria-hidden="true">↗</span></a>
     <a href="/sobre" target="_blank" rel="noopener">HAQIDA <span aria-hidden="true">↗</span></a>
   </nav>
@@ -1010,9 +1010,9 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
         <button class="cs-item cs-sub-item" data-act="ctf" type="button"><span class="cs-tick">▸</span>BAYROQNI EGALLASH</button>
         <button class="cs-item cs-sub-item" data-act="arena" type="button"><span class="cs-tick">▸</span>TOMON ALMASHISH</button>
       </div>
-      <button class="cs-item" data-act="ranking" type="button"><span class="cs-tick">▸</span>REYTING</button>
+      <button class="cs-item" data-act="ranking" type="button"><span class="cs-tick">▸</span>RANKING</button>
       <button class="cs-item" data-act="sobre" type="button"><span class="cs-tick">▸</span>QANDAY O‘YNALADI</button>
-      <button class="cs-item" data-act="config" type="button"><span class="cs-tick">▸</span>SOZLAMALAR</button>
+      <button class="cs-item" data-act="config" type="button"><span class="cs-tick">▸</span>SETTINGS</button>
       <button class="cs-item" data-act="feedback" type="button"><span class="cs-tick">▸</span>FIKR YUBORISH</button>
       <button class="cs-item" data-act="apoie" type="button"><span class="cs-tick">▸</span>QO‘LLAB-QUVVATLASH</button>
     </nav>
@@ -1057,14 +1057,14 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
         <button type="button" id="mf-feedback" class="mf-link">Fikr-mulohaza</button>
         <div class="mf-social">
           {REDES_OFICIAIS.map(({ nome, url, icone }) => (
-            <a href={url} target="_blank" rel="noopener noreferrer" title={nome} aria-label={`Ahliddin 1.6 CS — ${nome}`}>
+            <a href={url} target="_blank" rel="noopener noreferrer" title={nome} aria-label={`Ahliddin Tactical Arena — ${nome}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={icone} fill-rule="evenodd"/></svg>
             </a>
           ))}
-          <a href={DISCORD_URL} target="_blank" rel="noopener" aria-label="Ahliddin 1.6 CS Discord">
+          <a href={DISCORD_URL} target="_blank" rel="noopener" aria-label="Ahliddin Tactical Arena Discord">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.198.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
           </a>
-          <a href={TELEGRAM_URL} target="_blank" rel="noopener" aria-label="Ahliddin 1.6 CS Telegram">
+          <a href={TELEGRAM_URL} target="_blank" rel="noopener" aria-label="Ahliddin Tactical Arena Telegram">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
           </a>
           <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label="GitHub’dagi kod">
@@ -1174,9 +1174,9 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
   </div>
   <!-- eski tugmalar (main.js hamon murojaat qiladi; yuqoridagi CS menyusi orqali boshqariladi) -->
   <div class="side-actions hidden">
-    <button id="btn-ranking" class="btn btn-side">REYTING</button>
+    <button id="btn-ranking" class="btn btn-side">RANKING</button>
     <button id="btn-howto" class="btn btn-side">QANDAY O‘YNALADI</button>
-    <button id="btn-settings" class="btn btn-side">SOZLAMALAR</button>
+    <button id="btn-settings" class="btn btn-side">SETTINGS</button>
   </div>
   <aside id="pwa-install" class="pwa-install" hidden aria-label="Veb-beta o‘rnatish">
     <button id="pwa-install-action" type="button">QANDAY QO‘SHILADI</button>
@@ -1200,7 +1200,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
         <div class="ms-tabs" id="ms-tabs" role="tablist" aria-label="Xarita toifalari">
           <button class="ms-tab on" data-cat="TODOS" type="button" role="tab" aria-selected="true">BARCHASI</button>
           <button class="ms-tab" data-cat="OFICIAIS" type="button" role="tab" aria-selected="false">RASMIY</button>
-          <button class="ms-tab" data-cat="COMUNIDADE" type="button" role="tab" aria-selected="false">HAMJAMIYAT</button>
+          <button class="ms-tab" data-cat="COMUNIDADE" type="button" role="tab" aria-selected="false">COMMUNITY</button>
         </div>
         <p id="ms-cat-desc" class="ms-cat-desc" aria-live="polite"></p>
       </div>
@@ -1343,7 +1343,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 <div id="settings-panel" class:list={['screen',{hidden:!directSettings}]} data-active-tab="video">
   <div class="panel settings-wrap">
     <div class="set-head">
-      <h2>SOZLAMALAR</h2>
+      <h2>SETTINGS</h2>
       <button id="settings-close" class="set-close" type="button"><kbd>ESC</kbd> YOPISH</button>
     </div>
     <div class="set-tabs" role="tablist" aria-label="Sozlamalar bo‘limlari">
@@ -1463,14 +1463,14 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
         </section>
 
         <details class="mp-bloco mp-criar">
-          <summary class="mp-titulo">QO‘SHIMCHA SOZLAMALAR · XONA YARATISH</summary>
+          <summary class="mp-titulo">QO‘SHIMCHA SETTINGS · XONA YARATISH</summary>
           <div class="mp-form">
             <label>NOMI <input id="mp-nome" type="text" maxlength="24" placeholder="MENING XONAM" /></label>
             <label>XARITALAR
               <select id="mp-rotacao">
                 <option value="todos">BARCHASI (har o‘yinda tasodifiy)</option>
                 <option value="oficiais">FAQAT RASMIY</option>
-                <option value="comunidade">FAQAT HAMJAMIYAT</option>
+                <option value="comunidade">FAQAT COMMUNITY</option>
                 <option value="escolher">QO‘LDA TANLASH</option>
               </select>
             </label>
@@ -1538,7 +1538,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 
 <div id="ranking-panel" class="screen hidden">
   <div class="panel center-panel">
-    <h2>REYTING</h2>
+    <h2>RANKING</h2>
     <div id="rank-local" class="rank-stats"></div>
     <div id="rank-global"></div>
     <p class="rank-note">Mahalliy statistikangiz <strong>shu brauzerda</strong> saqlanadi.
@@ -1566,7 +1566,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 <div id="support-panel" class="screen hidden">
   <div class="panel center-panel support-panel">
     <h2>O‘YINNI QO‘LLAB-QUVVATLASH</h2>
-    <p class="fb-note">Ahliddin 1.6 CS hali alpha bosqichida. Agar g‘oya sizga yoqsa, har qanday yordam server, domen va kelajakdagi yaxshilanishlarga ko‘mak beradi.</p>
+    <p class="fb-note">Ahliddin Tactical Arena hali alpha bosqichida. Agar g‘oya sizga yoqsa, har qanday yordam server, domen va kelajakdagi yaxshilanishlarga ko‘mak beradi.</p>
     <div class="support-choice" role="group" aria-label="Hududingizni tanlang">
       <button id="support-br" class="btn support-region" type="button" aria-pressed="true">🇺🇿 MAHALLIY</button>
       <button id="support-intl" class="btn support-region" type="button" aria-pressed="false">🌐 XALQARO</button>
@@ -1692,7 +1692,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
   <!-- HISOB JADVALI: ikki jamoa ustuni yonma-yon (K/M/CAP.). -->
   <div id="scoreboard" class="hidden">
     <div class="sb-center">
-      <h3>Ahliddin 1.6 CS - HISOB JADVALI</h3>
+      <h3>Ahliddin Tactical Arena - HISOB JADVALI</h3>
       <!-- Har bir jamoa uchun bitta ustun; #sb-cols ni JS to‘ldiradi. -->
       <div class="sb-cols" id="sb-cols"></div>
     </div>
@@ -1761,7 +1761,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
       <button id="mp-personagem-outro" class="btn" type="button">BOSHQASINI TANLASH</button>
     </div>
     <button id="btn-resume" class="btn btn-big">DAVOM ETISH</button>
-    <button id="btn-pause-settings" class="btn">SOZLAMALAR</button>
+    <button id="btn-pause-settings" class="btn">SETTINGS</button>
     <button id="btn-pause-controls" class="btn">BOSHQARUV</button>
     <button id="btn-pause-community" class="btn">DO‘STLAR VA TAKLIFLAR</button>
     <button id="btn-restart" class="btn">O‘YINNI QAYTA BOSHLASH</button>
@@ -1799,7 +1799,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
   <span id="gameplay-recorder-detail">Shu tabni tanlang va tab ovozini yoqing.</span>
   <button id="gameplay-recorder-stop" type="button">TO‘XTATISH VA SAQLASH</button>
   <a id="gameplay-recorder-preview" hidden target="_blank" rel="noopener">YOZUVNI KO‘RISH</a>
-  <label id="gameplay-recorder-consent" hidden><input id="gameplay-recorder-consent-input" type="checkbox" /> Ushbu yozuvni Ahliddin 1.6 CS kliplari tekshiruviga yuborishga ruxsat beraman.</label>
+  <label id="gameplay-recorder-consent" hidden><input id="gameplay-recorder-consent-input" type="checkbox" /> Ushbu yozuvni Ahliddin Tactical Arena kliplari tekshiruviga yuborishga ruxsat beraman.</label>
   <button id="gameplay-recorder-submit" type="button" hidden>YOZUVNI TEKSHIRUVGA YUBORISH</button>
 </aside>
 <div id="rotate-prompt" aria-hidden="true"><span class="rot-ico">📱</span><span>O‘ynash uchun telefonni gorizontal aylantiring</span></div>

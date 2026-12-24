@@ -7,14 +7,14 @@
 // resolvido não bate (mesmas regras do public/js/i18n.js).
 import Layout from '../layouts/Layout.astro';
 import pkg from '../../package.json';
-import { ARMAS, MAPAS, PERSONAGENS, GRUPOS } from '../data/jogo';
+import { WEAPONS, MAPAS, CHARACTERS, GRUPOS } from '../data/jogo';
 import { BRAND_FULL, BRAND_ALT, GAME_ID, abs, RANKING_DESCRIPTION_EN } from '../lib/site';
 
 // overlay EN: a DESC_LONG oficial é PT e mora em src/lib/site.ts; aqui a
 // tradução fica local, como os overlays de characters.astro.
 const DESC_LONG_EN =
   'Free browser FPS game: Team E versus Team B in a fictional, satirical Brazil, ' +
-  `with ${MAPAS.length} selectable maps, ${ARMAS.length} weapons, bots, multiplayer beta, rounds, CTF, scoreboard and voice radio. Touch-control web beta for phones; no sign-up.`;
+  `with ${MAPAS.length} selectable maps, ${WEAPONS.length} weapons, bots, multiplayer beta, rounds, CTF, scoreboard and voice radio. Touch-control web beta for phones; no sign-up.`;
 const GROUP_NAME_EN: Record<string, string> = {
   E: 'Left', B: 'Right', P: 'Politicians', urbanas: 'Urban Tribes', palhacos: 'Clowns', funkeiros: 'Funkeiros', mitico: 'Mythic',
 };
@@ -39,7 +39,7 @@ const jsonld = [
 ---
 <Layout
   title={`About - free CS 1.6-style browser FPS | ${BRAND_FULL}`}
-  description={`What ${BRAND_FULL} is: a free CS 1.6-style browser FPS, satirical and Brazilian, with ${PERSONAGENS.length} characters, ${MAPAS.length} maps and ${ARMAS.length} weapons. Touch-control web beta.`}
+  description={`What ${BRAND_FULL} is: a free CS 1.6-style browser FPS, satirical and Brazilian, with ${CHARACTERS.length} characters, ${MAPAS.length} maps and ${WEAPONS.length} weapons. Touch-control web beta.`}
   jsonld={jsonld}
   h1="CS 1.6-style sniper arena, Brazil edition"
   kicker="About the game"
@@ -48,8 +48,8 @@ const jsonld = [
   <Fragment slot="sub">
     Team E × Team B in a fictional, satirical Brasília: a giant broken ballot box in the
     middle of the arena, a corner bar, pastel, a campsite and Congress on the horizon.
-    {PERSONAGENS.length} characters in {GRUPOS.length} catalogue groups, {MAPAS.length} maps,
-    {ARMAS.length} weapons, bots, rounds, CTF, headshots and Unreal Tournament-style multikills.
+    {CHARACTERS.length} characters in {GRUPOS.length} catalogue groups, {MAPAS.length} maps,
+    {WEAPONS.length} weapons, bots, rounds, CTF, headshots and Unreal Tournament-style multikills.
   </Fragment>
 
   <div class="galeria">
@@ -70,10 +70,10 @@ const jsonld = [
   <p style="font-size:12px;color:var(--bone-dim);margin-top:4px">Current version: {pkg.version}</p>
 
   <div class="tstat" style="margin-top:26px">
-    <div><b>{PERSONAGENS.length}</b><span>characters</span></div>
+    <div><b>{CHARACTERS.length}</b><span>characters</span></div>
     <div><b>{GRUPOS.length}</b><span>catalogue groups</span></div>
     <div><b>{MAPAS.length}</b><span>maps</span></div>
-    <div><b>{ARMAS.length}</b><span>weapons</span></div>
+    <div><b>{WEAPONS.length}</b><span>weapons</span></div>
   </div>
 
   <h2>The name</h2>
@@ -87,7 +87,7 @@ const jsonld = [
   <details open><summary><strong>What is {BRAND_FULL}?</strong></summary>
     <p>A free FPS game that runs in the browser: a CS 1.6 praca_poderes-style sniper arena set in a
       fictional, satirical Brasília, with Team E and Team B, {GRUPOS.length} catalogue groups,{' '}
-      {PERSONAGENS.length} original characters, {MAPAS.length} maps, {ARMAS.length} weapons, bots,
+      {CHARACTERS.length} original characters, {MAPAS.length} maps, {WEAPONS.length} weapons, bots,
       a round system and Capture the Flag.</p></details>
   <details><summary><strong>Do I need to install or pay anything?</strong></summary>
     <p>No. It's free and runs in your browser, with no download or sign-up. On a phone, you can add

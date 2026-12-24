@@ -7,7 +7,7 @@
 // página manda pro par quando o idioma resolvido não bate (mesmas regras do
 // public/js/i18n.js).
 import Layout from '../layouts/Layout.astro';
-import { ARMAS, ARREMESSO } from '../data/jogo';
+import { WEAPONS, ARREMESSO } from '../data/jogo';
 import { BRAND_FULL, GAME_ID, abs } from '../lib/site';
 
 // As classes viram os títulos das seções (h2) e entram no JSON-LD - por isso
@@ -75,8 +75,8 @@ const classeEn = (c: string) => CLASSE_EN[c] || c;
 const notaEn = (id: string, fallback: string) => NOTA_EN[id] || fallback;
 const throwEn = (id: string) => THROW_EN[id];
 
-const classes = [...new Set(ARMAS.map(a => a.classe))];
-const porClasse = classes.map(c => ({ classe: classeEn(c), armas: ARMAS.filter(a => a.classe === c) }));
+const classes = [...new Set(WEAPONS.map(a => a.classe))];
+const porClasse = classes.map(c => ({ classe: classeEn(c), armas: WEAPONS.filter(a => a.classe === c) }));
 
 // Mesma regra do /armas: só as 3 primeiras miniaturas carregam `eager` (as que
 // estão acima da dobra em 1200×800); as outras 23 não competem com o LCP.
@@ -88,10 +88,10 @@ const jsonld = [
     '@type': 'ItemList',
     '@id': abs('/weapons') + '#lista',
     name: `${BRAND_FULL} arsenal`,
-    description: `The ${ARMAS.length} playable weapons: damage, magazine, reserve ammo and fire rate.`,
-    numberOfItems: ARMAS.length,
+    description: `The ${WEAPONS.length} playable weapons: damage, magazine, reserve ammo and fire rate.`,
+    numberOfItems: WEAPONS.length,
     itemListOrder: 'https://schema.org/ItemListUnordered',
-    itemListElement: ARMAS.map((a, i) => ({
+    itemListElement: WEAPONS.map((a, i) => ({
       '@type': 'ListItem', position: i + 1, name: a.nome,
       description: `${classeEn(a.classe)} · ${a.dano} damage · ${a.pente}-round mag. ${notaEn(a.id, a.nota)}`,
     })),
@@ -123,15 +123,15 @@ const jsonld = [
 <Layout
   ogImage={abs('/api/og/armas.png')}
   ogImageAlt={`Card with the ${BRAND_FULL} arsenal`}
-  title={`Weapons - all ${ARMAS.length} in the arsenal | ${BRAND_FULL}`}
-  description={`Every one of the ${ARMAS.length} weapons in ${BRAND_FULL}: AWP, AK-47, M4A1, MD97, Mosin, shotgun, SMGs and knife - with image, damage, mag, reserve and fire rate for each, plus the ${ARREMESSO.length} grenades.`}
+  title={`Weapons - all ${WEAPONS.length} in the arsenal | ${BRAND_FULL}`}
+  description={`Every one of the ${WEAPONS.length} weapons in ${BRAND_FULL}: AWP, AK-47, M4A1, MD97, Mosin, shotgun, SMGs and knife - with image, damage, mag, reserve and fire rate for each, plus the ${ARREMESSO.length} grenades.`}
   jsonld={jsonld}
   h1="Arsenal"
-  kicker={`${ARMAS.length} weapons · ${classes.length} classes · ${ARREMESSO.length} throwables`}
+  kicker={`${WEAPONS.length} weapons · ${classes.length} classes · ${ARREMESSO.length} throwables`}
   heroImg="/img/map-previews/loja_h.jpg"
   heroPos="66%">
   <Fragment slot="sub">
-    {ARMAS.length} playable weapons across {classes.length} classes. The numbers below are the same
+    {WEAPONS.length} playable weapons across {classes.length} classes. The numbers below are the same
     ones the game uses in a match - damage per projectile, magazine size, reserve ammo and the delay
     between shots in seconds. Swap weapons with <code>1</code> (primary), <code>2</code> (pistol) and
     <code>3</code> (knife) - and the two throwable grenades on <code>4</code> (smoke) and
@@ -142,7 +142,7 @@ const jsonld = [
     <strong style="color:var(--amber)">How to read the table.</strong>
     <p style="margin-top:6px">
       <b>DAMAGE</b> is per projectile that hits the body - headshots multiply, and the M3 fires 9
-      pellets of {ARMAS.find(a => a.id === 'shotgun')?.dano} per shot. <b>DELAY</b> is the time between
+      pellets of {WEAPONS.find(a => a.id === 'shotgun')?.dano} per shot. <b>DELAY</b> is the time between
       shots: lower is faster. The AWP kills with one shot anywhere on the body; it is the only weapon
       in the game with that property, and it is what sets the pace of the arena.
     </p>
@@ -198,7 +198,7 @@ const jsonld = [
 
   <h2>Throwables · {ARREMESSO.length}</h2>
   <p style="color:var(--bone-dim);font-size:13px;margin:-4px 0 12px">
-    They are not firearms and do not count toward the {ARMAS.length} above, but they are playable and
+    They are not firearms and do not count toward the {WEAPONS.length} above, but they are playable and
     sit on the HUD of every match (the <code>💨</code> and the <code>🧨</code> in the corner). You get
     both at the start of each round and they <b>do not carry over to the next one</b>.
   </p>

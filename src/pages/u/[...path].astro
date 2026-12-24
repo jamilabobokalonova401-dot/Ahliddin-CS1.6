@@ -20,7 +20,7 @@ const canonical=p?SITE+(aba?(aba==='privacidade'?p.url:`${profileBase}/${aba}`):
 // Rodadas só chegam para o dono e amigos, e privacidade é do dono: fora do índice.
 const noindex=!p || aba==='partidas' || aba==='privacidade';
 const image=p?`${SITE}/api/profile-card/${encodeURIComponent(p.handle || p.id)}.png`:null;
-const title=p?`${p.nick}${aba?` · ${ABAS[aba]}`:''} · CORO SOLTO`:'Perfil indisponível · CORO SOLTO';
+const title=p?`${p.nick}${aba?` · ${ABAS[aba]}`:''} · Ahliddin Tactical Arena`:'Perfil indisponível · Ahliddin Tactical Arena';
 const description=p?`${p.points} pontos · ${p.kills} abates · K/D ${p.kd}. Bora pra treta?`:'Este perfil está privado ou indisponível.';
 const valid=/^(?:[a-z][a-z0-9_]{2,23}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(key);
 const game=valid?`/?secao=comunidade&social=profile&perfil=${encodeURIComponent(p?.id || key)}`:'/?secao=comunidade';

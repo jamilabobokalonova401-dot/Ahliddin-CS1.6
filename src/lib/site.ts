@@ -2,13 +2,13 @@
 //
 // NEGA BU FAYL MAVJUD
 // O‘yin nomi 8 ta joyda qo‘lda yozilgan va bir-biridan farq qilgan:
-//   index.astro <title>      "Ahliddin 1.6 CS (avvalgi CS BRASIL)"
+//   index.astro <title>      "Ahliddin Tactical Arena (avvalgi CS BRASIL)"
 //   Layout.astro og:site_name / JSON-LD / README / CHANGELOG / package.json
 //                            "CS BRASIL"
 // `<title>` bir narsani, JSON-LD `name` esa boshqa narsani ko‘rsatsa, qidiruv tizimi
 // qaysi ob’ekt ekanini tushunmaydi va rich card nomuvofiq bo‘lib qoladi.
 //
-// QAROR: rasmiy nom — **Ahliddin 1.6 CS**.
+// QAROR: rasmiy nom — **Ahliddin Tactical Arena**.
 // "CS 1.6" `alternateName` sifatida qoladi — interfeysdan olib tashlanadi, faqat
 // qidiruvga yordam beradigan joylarda saqlanadi (JSON-LD alternateName, keywords va
 // bosh sahifa title qismida). Avvalgi nom bo‘yicha qidirganlar ham topishda davom etadi;
@@ -21,8 +21,8 @@ export { SITE };
 export const SHARE_ORIGIN = 'https://corosol.to';
 export const HOST = new URL(SITE).host;
 
-export const BRAND = 'Ahliddin 1.6 CS';
-export const BRAND_FULL = 'Ahliddin 1.6 CS';
+export const BRAND = 'Ahliddin Tactical Arena';
+export const BRAND_FULL = 'Ahliddin Tactical Arena';
 export const BRAND_ALT = 'CS 1.6';
 
 // Barqaror tavsiflar: o‘yinda ikkita jamoa bor; katalog va xaritalar o‘zgarsa ham dolzarb qoladi.
@@ -37,10 +37,10 @@ export const DESC_LONG =
 export const RANKING_ON = import.meta.env.RANKING_ON === 'true';
 export const RANKING_DESCRIPTION_PT = RANKING_ON
   ? 'Reyting o‘yinlardagi ballarni jamlaydi. Har bir tasdiqlangan o‘ldirish bitta ball beradi; turli profillar o‘rtasidagi ko‘p o‘yinchili o‘ldirishlar qo‘shimcha bir ball beradi. Natijalarni ko‘rish uchun reytingni tekshiring.'
-  : 'Global reyting hozircha mavjud emas. O‘yin statistikangiz brauzeringizda saqlanadi va o‘yinning REYTING menyusida ko‘rinadi.';
+  : 'Global reyting hozircha mavjud emas. O‘yin statistikangiz brauzeringizda saqlanadi va o‘yinning RANKING menyusida ko‘rinadi.';
 export const RANKING_DESCRIPTION_EN = RANKING_ON
   ? 'Reyting o‘yinlardagi ballarni jamlaydi. Har bir tasdiqlangan o‘ldirish bitta ball beradi; turli profillar o‘rtasidagi ko‘p o‘yinchili o‘ldirishlar qo‘shimcha bir ball beradi. Natijalarni ko‘rish uchun reytingni tekshiring.'
-  : 'Global reyting hozircha mavjud emas. O‘yin statistikangiz brauzeringizda saqlanadi va o‘yinning REYTING menyusida ko‘rinadi.';
+  : 'Global reyting hozircha mavjud emas. O‘yin statistikangiz brauzeringizda saqlanadi va o‘yinning RANKING menyusida ko‘rinadi.';
 
 // VideoGame tugunining barqaror @id qiymati. index.astro va sobre.astro har biri
 // JSON-LD chiqarganda bir xil o‘yin IKKITA alohida ob’ekt bo‘lib qolishining oldini oladi:
@@ -71,11 +71,11 @@ export const REDES_OFICIAIS = [
 // Qo‘llab-quvvatlash: Braziliya kampaniyasi havolasi MeApoia’da yaratilgach kiritiladi.
 // Zaxira qiymatlar sahifani birinchi deploy’dan ishlatishga yaroqli qiladi va platforma
 // havolalarini butun o‘yinga yoymasdan faqat ommaviy o‘zgaruvchilar orqali almashtirish imkonini beradi.
-export const SUPPORT_URL_BR = import.meta.env.PUBLIC_SUPPORT_URL_BR || 'https://meapoia.com/vaquinhas/ajude-a-manter-o-coro-solto-online';
+export const SUPPORT_URL_BR = import.meta.env.PUBLIC_SUPPORT_URL_BR || 'https://meapoia.com/vaquinhas/ajude-a-manter-o-ahliddin-tactical-arena-online';
 export const SUPPORT_URL_INTL = import.meta.env.PUBLIC_SUPPORT_URL_INTL || 'https://ko-fi.com/corosolto';
 
 /* ===========================================================================
-   REYTING: O‘CHIRILGAN (loyiha egasi qarori, 04/08/2026)
+   RANKING: O‘CHIRILGAN (loyiha egasi qarori, 04/08/2026)
    ===========================================================================
    "Hozircha reytingni o‘chirib qo‘yamiz, keyinroq to‘g‘rilaymiz; hozircha
    foydalanuvchilarni kuzatish uchun Supabase’dan foydalanamiz."

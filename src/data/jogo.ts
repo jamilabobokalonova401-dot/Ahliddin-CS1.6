@@ -10,9 +10,9 @@
 // HAQIQAT MANBASI hamon o‘yinning o‘zi; tahririy katalog esa offline yaratiladi.
 // SSR faqat statik `catalog.generated.ts` modulini import qiladi, hech qachon fayl tizimini emas.
 //
-//   ARMAS       <- public/js/game.js, WEAPONS obyekti (dmg/mag/reserve/rate)
+//   WEAPONS       <- public/js/game.js, WEAPONS obyekti (dmg/mag/reserve/rate)
 //   MAPAS       <- public/js/maps.js, MAPS obyekti
-//   PERSONAGENS <- scripts/site-catalog.mjs <- public/js/characters.js
+//   CHARACTERS <- scripts/site-catalog.mjs <- public/js/characters.js
 //
 // Xaritalar hozircha ekvivalent generatorga ega bo‘lmagani uchun shu faylda qolgan.
 // 2026-08-05 da qayta tekshirilgan — MAPAS ro‘yxati sonda bir-birini yopib ketgan
@@ -33,7 +33,7 @@ export interface Arma {
 }
 
 /** 26 ta qurol — `dano` bitta o‘qqa to‘g‘ri keladi; M3 14 zarardan 9 ta sochma o‘q otadi. */
-export const ARMAS: Arma[] = [
+export const WEAPONS: Arma[] = [
   { id: 'awp', nome: 'AWP "HAL QILUVCHI"', curto: 'AWP', classe: 'Snayper', dano: 400, pente: 5, reserva: 25, cadencia: 1.7, nota: 'Tananing istalgan joyiga bitta o‘q bilan o‘ldiradi. Arenani belgilaydigan qurol — yugurib otadiganlarni esa eng qattiq jazolaydi.' },
   { id: 'mosin', nome: 'MOSIN "RUS BUVISI"', curto: 'MOSIN', classe: 'Snayper', dano: 120, pente: 5, reserva: 25, cadencia: 1.5, nota: 'Zatvor sekin, zarari shafqatsiz. AWP dan kamroq kechiradi va cho‘kkalab otishni ko‘proq mukofotlaydi.' },
   { id: 'rem700', nome: 'REM 700 "OVCHI"', curto: 'REM', classe: 'Snayper', dano: 130, pente: 5, reserva: 25, cadencia: 1.5, nota: 'Mosinning fuqarolik varianti: xuddi shu ritm, zarari biroz ko‘proq.' },
@@ -73,7 +73,7 @@ export interface Arremesso {
   efeito: string; nota: string;
 }
 
-/* IKKITA ULOQTIRILADIGAN VOSITA — va nega ular `ARMAS` ro‘yxatiga kiritilmagan.
+/* IKKITA ULOQTIRILADIGAN VOSITA — va nega ular `WEAPONS` ro‘yxatiga kiritilmagan.
  *
  * O‘yinda granata va tutun doim bo‘lgan (`_spawnGrenade`, `_explodeFrag`,
  * `_updateGrenades` — `public/js/game.js`) va HUD ularni har bir o‘yinda ko‘rsatadi
@@ -81,9 +81,9 @@ export interface Arremesso {
  * sanab, uloqtiriladigan ikkitasini chetda qoldirgan — sahifa "butun arsenal"ni va’da qilib,
  * uning bir qismini bergan edi.
  *
- * Ular ataylab ALOHIDA massivda turadi. `ARMAS.length` — sarlavha, meta description,
+ * Ular ataylab ALOHIDA massivda turadi. `WEAPONS.length` — sarlavha, meta description,
  * kicker, JSON-LD va mashina ko‘zgularidagi "26" sonining manbasi; bu ikkitasini
- * `ARMAS` ichiga qo‘shsak, hamma joyda "28 ta qurol"ga aylanib, tutunni ham o‘qotar qurol
+ * `WEAPONS` ichiga qo‘shsak, hamma joyda "28 ta qurol"ga aylanib, tutunni ham o‘qotar qurol
  * sifatida sanar edi — ustiga-ustak jadval ustunlarini ham buzar edi (granatada magazin,
  * zaxira va otish tezligi yo‘q). Ular boshqa narsalar, shuning uchun ro‘yxatlar ham alohida.
  *
@@ -212,7 +212,7 @@ export const TIMES = (['E', 'B'] as const).map((id) => ({
 }));
 
 /** `public/js/characters.js` dan yaratilgan tahririy katalog; SSR da fayl tizimini hech qachon o‘qimang. */
-export { GRUPOS, PERSONAGENS, capaDoGrupo } from './catalog.generated';
+export { GRUPOS, CHARACTERS, capaDoGrupo } from './catalog.generated';
 export type { Grupo, Personagem } from './catalog.generated';
 
 export interface Controle { tecla: string; acao: string; }

@@ -3,14 +3,14 @@
 // nasce no boot), então o crawler em inglês lê daqui. Par em src/lib/i18n-pairs.ts.
 import Layout from '../layouts/Layout.astro';
 import pkg from '../../package.json';
-import { ARMAS, MAPAS, PERSONAGENS, GRUPOS } from '../data/jogo';
+import { WEAPONS, MAPAS, CHARACTERS, GRUPOS } from '../data/jogo';
 import { HOME_FAQ_EN } from '../data/home-faq';
 import { BRAND_FULL, BRAND_ALT, GAME_ID, WEBSITE_ID, abs } from '../lib/site';
 
 const TITLE = `${BRAND_FULL} - Free browser FPS, no download`;
 const DESCRIPTION =
   'Free CS 1.6-style FPS that runs in your browser: bots, multiplayer beta, rounds and Capture the Flag in a satirical Brazil. ' +
-  `${MAPAS.length} maps, ${ARMAS.length} weapons, ${PERSONAGENS.length} characters. Desktop and mobile with touch controls, no sign-up.`;
+  `${MAPAS.length} maps, ${WEAPONS.length} weapons, ${CHARACTERS.length} characters. Desktop and mobile with touch controls, no sign-up.`;
 const OG_IMAGE = abs('/og-image.jpg');
 const OG_ALT = `${BRAND_FULL} - free satirical browser FPS with two teams`;
 const PLAY = '/?lang=en';
@@ -19,9 +19,9 @@ const PLAY = '/?lang=en';
 // EN precisa dos links no HTML, senão /characters e cia. ficam órfãs em inglês.
 const GUIDES: [string, string, string][] = [
   ['/how-to-play', 'How to play', 'Controls, modes and your first match in two minutes.'],
-  ['/characters', 'Characters', `${PERSONAGENS.length} characters in ${GRUPOS.length} catalogue groups.`],
+  ['/characters', 'Characters', `${CHARACTERS.length} characters in ${GRUPOS.length} catalogue groups.`],
   ['/maps', 'Maps', `${MAPAS.length} arenas, from Brasília to the Amazon.`],
-  ['/weapons', 'Weapons', `${ARMAS.length} weapons plus throwables: rifles, snipers, pistols and knife.`],
+  ['/weapons', 'Weapons', `${WEAPONS.length} weapons plus throwables: rifles, snipers, pistols and knife.`],
   ['/about', 'About the game', 'What it is, who makes it and why it is open source.'],
   ['/whats-new', 'What’s new', 'Changelog of every release, in English.'],
   ['/docs/en/', 'Developer docs', 'How the game is built: Three.js, no bundler, AI-assisted workflow.'],
@@ -55,7 +55,7 @@ const jsonld = [
   ogImageAlt={OG_ALT}
   jsonld={jsonld}
   h1="Free browser FPS - play now, no download"
-  kicker="CORO SOLTO: Treta Suprema"
+  kicker="Ahliddin Tactical Arena"
   heroImg="/img/map-previews/escadao.jpg"
   heroPos="50%">
   <Fragment slot="sub">
@@ -72,9 +72,9 @@ const jsonld = [
   <p style="font-size:12px;color:var(--bone-dim);margin-top:4px">Current version: {pkg.version}</p>
 
   <div class="tstat" style="margin-top:26px">
-    <a href="/characters"><b>{PERSONAGENS.length}</b><span>characters</span></a>
+    <a href="/characters"><b>{CHARACTERS.length}</b><span>characters</span></a>
     <a href="/maps"><b>{MAPAS.length}</b><span>maps</span></a>
-    <a href="/weapons"><b>{ARMAS.length}</b><span>weapons</span></a>
+    <a href="/weapons"><b>{WEAPONS.length}</b><span>weapons</span></a>
     <div><b>2</b><span>teams</span></div>
   </div>
 

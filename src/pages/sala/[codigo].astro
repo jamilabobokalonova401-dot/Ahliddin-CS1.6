@@ -52,7 +52,7 @@ const pinos = (usado: number) => Array.from({ length: porLado }, (_, i) => i < u
 const titulo = sala ? `${sala.name} - sala ${convite}` : `Sala ${convite}`;
 const desc = sala
   ? `${sala.nomeE} x ${sala.nomeB} - ${sala.players}/${sala.max} jogando. Entre gratis no navegador.`
-  : 'Convite de sala do CORO SOLTO: Treta Suprema.';
+  : 'Convite de sala do Ahliddin Tactical Arena.';
 ---
 <Layout title={titulo} description={desc} noindex={true} h1={sala ? sala.name : `SALA ${convite}`} kicker="CONVITE DE SALA">
   <meta slot="head" property="og:url" content={abs(`/sala/${convite}`)} />

@@ -2,7 +2,7 @@
 // /grupos/<id> - um recorte por grupo editorial do elenco.
 // A fonte é src/data/jogo.ts. Grupos não são times: toda partida usa Time E e Time B.
 import Layout from '../../layouts/Layout.astro';
-import { GRUPOS, PERSONAGENS, capaDoGrupo } from '../../data/jogo';
+import { GRUPOS, CHARACTERS, capaDoGrupo } from '../../data/jogo';
 import { BRAND_FULL, GAME_ID, abs } from '../../lib/site';
 
 export function getStaticPaths() {
@@ -10,7 +10,7 @@ export function getStaticPaths() {
 }
 
 const { grupo } = Astro.props;
-const elenco = PERSONAGENS.filter((p) => p.grupo === grupo.id);
+const elenco = CHARACTERS.filter((p) => p.grupo === grupo.id);
 const outros = GRUPOS.filter((g) => g.id !== grupo.id);
 const url = abs(`/grupos/${grupo.id}`);
 

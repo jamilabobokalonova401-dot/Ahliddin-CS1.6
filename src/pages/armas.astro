@@ -15,15 +15,15 @@
 // a Mosin (1,19 m) sai 4,9× mais comprida que o revólver (0,245 m) porque ela é.
 // Regerar: `node tools/eval/serve.mjs 8123 &` e `node tools/eval/weapon-shots.mjs`.
 import Layout from '../layouts/Layout.astro';
-import { ARMAS, ARREMESSO } from '../data/jogo';
+import { WEAPONS, ARREMESSO } from '../data/jogo';
 import { BRAND_FULL, GAME_ID, abs } from '../lib/site';
 
-const classes = [...new Set(ARMAS.map(a => a.classe))];
-const porClasse = classes.map(c => ({ classe: c, armas: ARMAS.filter(a => a.classe === c) }));
+const classes = [...new Set(WEAPONS.map(a => a.classe))];
+const porClasse = classes.map(c => ({ classe: c, armas: WEAPONS.filter(a => a.classe === c) }));
 
 // A comparação começa por dano; os cabeçalhos permitem reordenar no cliente.
-const danoPorDisparo = (a: typeof ARMAS[number]) => a.id === 'shotgun' ? a.dano * 9 : a.dano;
-const armasOrdenadas = [...ARMAS].sort((a, b) => danoPorDisparo(b) - danoPorDisparo(a));
+const danoPorDisparo = (a: typeof WEAPONS[number]) => a.id === 'shotgun' ? a.dano * 9 : a.dano;
+const armasOrdenadas = [...WEAPONS].sort((a, b) => danoPorDisparo(b) - danoPorDisparo(a));
 
 // Ordem de aparição na página, para decidir quem carrega `eager` e quem carrega `lazy`.
 // Só as 3 primeiras estão acima da dobra em 1200×800 (medido na captura); as outras 23
@@ -37,10 +37,10 @@ const jsonld = [
     '@type': 'ItemList',
     '@id': abs('/armas') + '#lista',
     name: `Arsenal do ${BRAND_FULL}`,
-    description: `As ${ARMAS.length} armas jogáveis: dano, pente, munição de reserva e cadência.`,
-    numberOfItems: ARMAS.length,
+    description: `As ${WEAPONS.length} armas jogáveis: dano, pente, munição de reserva e cadência.`,
+    numberOfItems: WEAPONS.length,
     itemListOrder: 'https://schema.org/ItemListUnordered',
-    itemListElement: ARMAS.map((a, i) => ({
+    itemListElement: WEAPONS.map((a, i) => ({
       '@type': 'ListItem', position: i + 1, name: a.nome,
       description: `${a.classe} · ${a.dano} de dano · pente de ${a.pente}. ${a.nota}`,
     })),
@@ -75,15 +75,15 @@ const jsonld = [
       antes caía na og-image.png genérica, igual pra todo o site. */}
   ogImage={abs('/api/og/armas.png')}
   ogImageAlt={`Card com o arsenal do ${BRAND_FULL}`}
-  title={`Armas - as ${ARMAS.length} do arsenal | ${BRAND_FULL}`}
-  description={`Todas as ${ARMAS.length} armas do ${BRAND_FULL}: AWP, AK-47, M4A1, MD97, Mosin, escopeta, SMGs e faca - com imagem, dano, pente, reserva e cadência de cada uma, mais as ${ARREMESSO.length} granadas.`}
+  title={`Armas - as ${WEAPONS.length} do arsenal | ${BRAND_FULL}`}
+  description={`Todas as ${WEAPONS.length} armas do ${BRAND_FULL}: AWP, AK-47, M4A1, MD97, Mosin, escopeta, SMGs e faca - com imagem, dano, pente, reserva e cadência de cada uma, mais as ${ARREMESSO.length} granadas.`}
   jsonld={jsonld}
   h1="Arsenal"
-  kicker={`${ARMAS.length} armas · ${classes.length} classes · ${ARREMESSO.length} de arremesso`}
+  kicker={`${WEAPONS.length} armas · ${classes.length} classes · ${ARREMESSO.length} de arremesso`}
   heroImg="/img/map-previews/loja_h.jpg"
   heroPos="66%">
   <Fragment slot="sub">
-    {ARMAS.length} armas jogáveis, divididas em {classes.length} classes. Os números abaixo são os
+    {WEAPONS.length} armas jogáveis, divididas em {classes.length} classes. Os números abaixo são os
     mesmos que o jogo usa em partida - dano por projétil, tamanho do pente, munição de reserva e o
     intervalo entre tiros em segundos. Troque de arma com <code>1</code> (primária),
     <code>2</code> (pistola) e <code>3</code> (faca) - e as duas granadas de arremesso no
@@ -94,7 +94,7 @@ const jsonld = [
     <strong style="color:var(--amber)">Como ler a tabela.</strong>
     <p style="margin-top:6px">
       <b>DANO</b> é por projétil que acerta o corpo - headshot multiplica, e a M3 dispara 9 bagos
-      de {ARMAS.find(a => a.id === 'shotgun')?.dano} por tiro. <b>CAD.</b> é o intervalo entre
+      de {WEAPONS.find(a => a.id === 'shotgun')?.dano} por tiro. <b>CAD.</b> é o intervalo entre
       disparos: quanto menor, mais rápido. A AWP mata com um tiro em qualquer lugar do corpo; é a
       única arma do jogo com essa propriedade, e é o que define o ritmo da arena.
     </p>
@@ -106,7 +106,7 @@ const jsonld = [
     </p>
   </div>
 
-  <h2>Comparar todas · {ARMAS.length}</h2>
+  <h2>Comparar todas · {WEAPONS.length}</h2>
   <p style="color:var(--bone-dim);font-size:13px;margin:-4px 0 12px">
     Clique num cabeçalho pra ordenar por ele - clique de novo pra inverter. <b>DPS*</b> é
     dano ÷ cadência, teórico e sem contar recarga.
@@ -190,7 +190,7 @@ const jsonld = [
 
   <h2>Arremesso · {ARREMESSO.length}</h2>
   <p style="color:var(--bone-dim);font-size:13px;margin:-4px 0 12px">
-    Não são armas de fogo e não aparecem na contagem de {ARMAS.length} acima, mas são jogáveis e
+    Não são armas de fogo e não aparecem na contagem de {WEAPONS.length} acima, mas são jogáveis e
     estão no HUD de toda partida (o <code>💨</code> e o <code>🧨</code> no canto). Você recebe as
     duas no começo de cada rodada e elas <b>não passam pra rodada seguinte</b>.
   </p>
